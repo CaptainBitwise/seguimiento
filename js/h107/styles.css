@@ -1,0 +1,746 @@
+/* Generador H107 — module styles.
+   Only design tokens and base components already defined in ../../styles.css
+   are used (--navy, --deep, --orange, --ink, --muted, --line, --bg, --radius,
+   .card, .button, .callout, .field, .form-grid, .guide, .facts, .muted).
+   No external images, icon fonts or CDN assets: every illustration is inline
+   SVG. Every animation is gated by prefers-reduced-motion at the end. */
+
+/* ------------------------------------------------------------ progress bar */
+.h107-pasos {
+ display: grid;
+ grid-template-columns: repeat(4, minmax(0, 1fr));
+ gap: 10px;
+ list-style: none;
+ margin: 0 0 22px;
+ padding: 0;
+ counter-reset: h107paso;
+}
+
+.h107-pasos li {
+ min-width: 0;
+}
+
+.h107-pasos button {
+ width: 100%;
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ padding: 11px 13px;
+ text-align: left;
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ background: white;
+ color: var(--muted);
+ font-size: 12px;
+ font-weight: 600;
+ line-height: 1.35;
+ transition: border-color .18s, background .18s, transform .18s, color .18s;
+}
+
+.h107-pasos button:hover:not(:disabled) {
+ border-color: #c3cfe0;
+ background: #f7f9fc;
+}
+
+.h107-pasos button:disabled {
+ opacity: .55;
+ cursor: not-allowed;
+}
+
+.h107-paso-num {
+ flex: 0 0 auto;
+ width: 26px;
+ height: 26px;
+ display: grid;
+ place-items: center;
+ border-radius: 50%;
+ background: #edf1f6;
+ color: var(--muted);
+ font-weight: 800;
+ font-size: 12px;
+}
+
+.h107-pasos li.listo .h107-paso-num {
+ background: #e3f2ea;
+ color: var(--green);
+}
+
+.h107-pasos li.activo button {
+ border-color: var(--navy);
+ background: #eef3fb;
+ color: var(--navy);
+ box-shadow: 0 6px 18px #022c7414;
+}
+
+.h107-pasos li.activo .h107-paso-num {
+ background: var(--navy);
+ color: white;
+}
+
+.h107-paso-txt {
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ wizard */
+.h107-card > h2 {
+ font-size: 19px;
+ margin: 0 0 18px;
+}
+
+.h107-card form {
+ display: block;
+}
+
+.h107-nav {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 10px;
+ align-items: center;
+ margin-top: 24px;
+ padding-top: 20px;
+ border-top: 1px solid var(--line);
+}
+
+.h107-nota {
+ font-size: 12px;
+ margin: 8px 0 0;
+}
+
+.h107-nota-mini {
+ font-size: 11px;
+ line-height: 1.6;
+ color: var(--muted);
+ background: #f7f9fc;
+ border: 1px solid var(--line);
+ border-radius: 10px;
+ padding: 11px 13px;
+ margin: 0;
+}
+
+.h107-otro-guia {
+ background: #f7f9fc;
+ border: 1px solid var(--line);
+ border-radius: 10px;
+ padding: 13px 15px;
+}
+
+.h107-otro-guia .eyebrow {
+ margin: 0 0 6px;
+}
+
+.h107-otro-guia p {
+ margin: 0 0 8px;
+ font-size: 13px;
+ line-height: 1.55;
+}
+
+.h107-otro-guia ul {
+ margin: 0;
+ padding-left: 18px;
+ display: grid;
+ gap: 5px;
+}
+
+.h107-otro-guia li {
+ font-size: 13px;
+ line-height: 1.55;
+}
+
+.h107-otro-guia .h107-otro-nota {
+ margin: 10px 0 0;
+ padding: 9px 11px;
+ background: #fff7ec;
+ border: 1px solid #f0d3a8;
+ border-radius: 8px;
+ color: #8a570e;
+ font-weight: 600;
+}
+
+.h107-grupo {
+ border: 0;
+ padding: 0;
+ margin: 0;
+ min-width: 0;
+}
+
+.h107-grupo legend {
+ font-size: 13px;
+ font-weight: 700;
+ padding: 0;
+ margin-bottom: 10px;
+ line-height: 1.5;
+}
+
+.h107-chips {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 9px;
+}
+
+.h107-chip {
+ border: 1px solid #ccd5e1;
+ background: white;
+ color: var(--ink);
+ border-radius: 999px;
+ padding: 10px 18px;
+ min-height: 42px;
+ font-size: 13px;
+ font-weight: 600;
+ transition: background .15s, border-color .15s, color .15s, transform .15s;
+}
+
+.h107-chip:hover {
+ border-color: var(--navy);
+ transform: translateY(-1px);
+}
+
+.h107-chip.on {
+ background: var(--navy);
+ border-color: var(--navy);
+ color: white;
+ box-shadow: 0 6px 16px #022c7426;
+}
+
+.h107-invalid {
+ border-color: #d98b8b !important;
+ background: #fff7f7;
+}
+
+.h107-errores {
+ background: #fff0f0;
+ border: 1px solid #f2cccc;
+ border-left: 4px solid #a72c2c;
+ border-radius: 10px;
+ padding: 13px 16px;
+ color: #7d2020;
+ font-size: 13px;
+ margin-bottom: 18px;
+}
+
+.h107-errores ul {
+ margin: 7px 0 0;
+ padding-left: 18px;
+}
+
+.h107-errores li {
+ margin-bottom: 5px;
+ line-height: 1.5;
+}
+
+.h107-avisos {
+ background: #fff6e9;
+ border: 1px solid #f3dab7;
+ border-radius: 10px;
+ padding: 12px 16px;
+ color: #795018;
+ font-size: 12px;
+ margin-top: 16px;
+}
+
+.h107-avisos p {
+ margin: 5px 0;
+}
+
+/* ---------------------------------------------------------- movement cards */
+.h107-movs {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 14px;
+}
+
+.h107-mov {
+ position: relative;
+ display: flex;
+ align-items: center;
+ gap: 14px;
+ text-align: left;
+ padding: 17px;
+ min-height: 96px;
+ border: 1px solid var(--line);
+ border-radius: var(--radius);
+ background: white;
+ box-shadow: 0 4px 14px #0b1f3a0a;
+ transition: transform .18s, box-shadow .18s, border-color .18s, background .18s;
+ animation: h107-entrar .32s ease-out both;
+}
+
+.h107-mov:nth-child(2) {animation-delay: .05s}
+.h107-mov:nth-child(3) {animation-delay: .1s}
+.h107-mov:nth-child(4) {animation-delay: .15s}
+
+.h107-mov:hover {
+ transform: translateY(-3px);
+ box-shadow: 0 12px 26px #0b1f3a14;
+ border-color: #c3cfe0;
+}
+
+.h107-mov.on {
+ border-color: var(--navy);
+ background: #f4f8ff;
+ box-shadow: 0 10px 24px #022c741f;
+}
+
+.h107-mov-ico {
+ flex: 0 0 auto;
+ width: 56px;
+ height: 56px;
+ display: grid;
+ place-items: center;
+ border-radius: 16px;
+ background: #eef3fb;
+ color: var(--navy);
+}
+
+.h107-mov.on .h107-mov-ico {
+ background: var(--navy);
+ color: white;
+}
+
+.h107-svg {
+ width: 40px;
+ height: 40px;
+}
+
+.h107-mov-txt {
+ display: grid;
+ gap: 5px;
+ min-width: 0;
+}
+
+.h107-mov-txt strong {
+ font-size: 15px;
+ color: var(--ink);
+}
+
+.h107-mov-txt small {
+ font-size: 12px;
+ line-height: 1.5;
+}
+
+.h107-mov-check {
+ position: absolute;
+ top: 12px;
+ right: 14px;
+ width: 22px;
+ height: 22px;
+ display: grid;
+ place-items: center;
+ border-radius: 50%;
+ background: var(--navy);
+ color: white;
+ font-size: 12px;
+ opacity: 0;
+ transform: scale(.5);
+ transition: opacity .2s, transform .2s;
+}
+
+.h107-mov.on .h107-mov-check {
+ opacity: 1;
+ transform: scale(1);
+}
+
+.h107-reveal {
+ animation: h107-entrar .3s ease-out both;
+}
+
+.h107-sug {
+ border-left: 3px solid var(--orange);
+ background: #fbfcfe;
+ border-radius: 0 10px 10px 0;
+ padding: 12px 16px;
+}
+
+.h107-sug p {
+ margin: 6px 0 0;
+ font-size: 13px;
+ line-height: 1.6;
+}
+
+/* ---------------------------------------------------------- beneficiaries */
+.h107-ben-head {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 12px;
+ flex-wrap: wrap;
+}
+
+.h107-ben-head h3 {
+ margin: 0;
+}
+
+.h107-ben {
+ border: 1px solid var(--line);
+ border-radius: var(--radius);
+ background: #fbfcfe;
+ padding: 16px;
+ animation: h107-entrar .28s ease-out both;
+}
+
+.h107-ben header {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 10px;
+ margin-bottom: 14px;
+}
+
+.h107-ben header strong {
+ font-size: 13px;
+ letter-spacing: .3px;
+}
+
+.h107-ben-del {
+ border: 0;
+ background: none;
+ color: #a72c2c;
+ font-size: 12px;
+ font-weight: 700;
+ padding: 6px 4px;
+ text-decoration: underline;
+}
+
+.h107-ben-del:hover {
+  color: #7d2020;
+}
+
+.h107-ben-grid {
+ gap: 14px;
+}
+
+.h107-dist {
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ background: white;
+ padding: 14px 16px;
+}
+
+.h107-dist-top {
+ display: flex;
+ justify-content: space-between;
+ gap: 10px;
+ align-items: baseline;
+ font-size: 12px;
+ color: var(--muted);
+ flex-wrap: wrap;
+}
+
+.h107-dist-top strong {
+ font-size: 14px;
+ color: var(--ink);
+}
+
+.h107-dist p {
+ margin: 9px 0 0;
+ font-size: 12px;
+ font-weight: 600;
+}
+
+.h107-dist.ok {
+ border-color: #bfe0cf;
+ background: #f2faf6;
+}
+
+.h107-dist.ok p {
+ color: var(--green);
+}
+
+.h107-dist.mal p {
+ color: #8a570e;
+}
+
+.h107-barra {
+ height: 9px;
+ border-radius: 999px;
+ background: #edf1f6;
+ overflow: hidden;
+ margin-top: 10px;
+}
+
+.h107-barra span {
+ display: block;
+ height: 100%;
+ border-radius: 999px;
+ background: var(--orange);
+ transition: width .3s ease-out;
+}
+
+.h107-dist.ok .h107-barra span {
+ background: var(--green);
+}
+
+/* ------------------------------------------------------------------ step 3 */
+.h107-lineas {
+ border: 1px dashed #ccd5e1;
+ border-radius: 10px;
+ padding: 12px 14px;
+ background: #fafbfd;
+}
+
+.h107-lineas span {
+ display: block;
+ font-family: 'Courier New', monospace;
+ font-size: 12px;
+ color: var(--ink);
+ background: white;
+ border: 1px solid var(--line);
+ border-radius: 6px;
+ padding: 8px 10px;
+ margin-top: 7px;
+ overflow-wrap: anywhere;
+}
+
+.h107-agente {
+ align-items: end;
+}
+
+/* ------------------------------------------------------------------ step 4 */
+.h107-resumen {
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.h107-carga {
+ display: flex;
+ align-items: center;
+ gap: 12px;
+ font-size: 13px;
+ color: var(--muted);
+ background: #f7f9fc;
+ border: 1px solid var(--line);
+ border-radius: 10px;
+ padding: 14px 16px;
+}
+
+.h107-spin {
+ width: 20px;
+ height: 20px;
+ flex: 0 0 auto;
+ border: 3px solid #d5deea;
+ border-top-color: var(--navy);
+ border-radius: 50%;
+ animation: h107-girar .8s linear infinite;
+}
+
+.h107-preview-wrap {
+ margin-top: 8px;
+}
+
+.h107-preview-wrap h3 {
+ margin: 16px 0 10px;
+}
+
+.h107-preview {
+ width: 100%;
+ height: min(78vh, 900px);
+ min-height: 480px;
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ background: #eceff3;
+}
+
+/* --------------------------------------------------------- signature guide */
+.h107-guia {
+ margin-top: 6px;
+}
+
+.h107-firma-card {
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ background: #fbfcfe;
+ padding: 14px 16px 8px;
+ margin-bottom: 16px;
+ color: var(--navy);
+}
+
+.h107-firma-card small {
+ display: block;
+ text-align: center;
+ margin-top: 2px;
+}
+
+.h107-firma-line {
+ stroke-dasharray: 520;
+ stroke-dashoffset: 520;
+ animation: h107-firmar 2.6s ease-in-out .3s forwards;
+}
+
+.h107-firma-raya {
+ opacity: .35;
+}
+
+.h107-aviso-firma {
+ background: #fff6e9;
+ border: 1px solid var(--orange);
+ border-left: 4px solid var(--orange);
+ color: #795018;
+ border-radius: 8px;
+ padding: 11px 14px;
+ font-weight: 700;
+ font-size: 13px;
+ margin: 12px 0;
+}
+
+.h107-aviso {
+ font-size: 12px;
+ line-height: 1.6;
+ color: var(--muted);
+ margin: 8px 0;
+}
+
+/* --------------------------------------------------------------- share card */
+.h107-share {
+ border-top: 3px solid var(--orange);
+}
+
+.h107-share h3 {
+ margin-top: 0;
+}
+
+.h107-wa-btn {
+ background: #128c7e;
+ color: white;
+}
+
+.h107-wa-btn:hover {
+ background: #0e7368;
+ transform: translateY(-1px);
+}
+
+.h107-wa {
+ color: white;
+}
+
+.h107-file {
+ position: relative;
+ overflow: hidden;
+}
+
+.h107-file input[type=file] {
+ position: absolute;
+ inset: 0;
+ opacity: 0;
+ cursor: pointer;
+}
+
+/* -------------------------------------------------------------- animations */
+@keyframes h107-entrar {
+ from {
+  opacity: 0;
+  transform: translateY(8px);
+ }
+ to {
+  opacity: 1;
+  transform: none;
+ }
+}
+
+@keyframes h107-girar {
+ to {
+  transform: rotate(360deg);
+ }
+}
+
+@keyframes h107-firmar {
+ to {
+  stroke-dashoffset: 0;
+ }
+}
+
+/* ------------------------------------------------------------- responsive */
+@media (max-width: 1200px) {
+ .h107-pasos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+ }
+ .h107-movs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+ }
+}
+
+@media (max-width: 760px) {
+ .h107-pasos {
+  grid-template-columns: 1fr;
+  gap: 6px;
+ }
+ .h107-pasos button {
+  padding: 9px 11px;
+ }
+ .h107-movs {
+  grid-template-columns: 1fr;
+  gap: 11px;
+ }
+ .h107-mov {
+  min-height: 0;
+  padding: 14px;
+ }
+ .h107-svg {
+  width: 32px;
+  height: 32px;
+ }
+ .h107-resumen {
+  grid-template-columns: 1fr;
+  gap: 14px;
+ }
+ .h107-preview {
+  min-height: 380px;
+  height: 70vh;
+ }
+ .h107-nav .button {
+  flex: 1 1 auto;
+ }
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .h107-mov,
+ .h107-reveal,
+ .h107-ben,
+ .h107-firma-line,
+ .h107-spin,
+ .h107-barra span {
+  animation: none !important;
+  transition: none !important;
+ }
+ .h107-firma-line {
+  stroke-dashoffset: 0;
+ }
+ .h107-mov:hover,
+ .h107-chip:hover,
+ .h107-wa-btn:hover {
+  transform: none;
+ }
+}
+
+/* =========================================================
+   FASE C — Claridad H107 (SDD UX-02/UX-05)
+   Solo tamaños de lectura y objetivos pulsables.
+   NO altera los 4 pasos, beneficiarios, PDF ni datos en memoria.
+   ========================================================= */
+.h107-pasos button { font-size: 14.5px; min-height: 48px; }
+.h107-nota,
+.h107-nota-mini,
+.h107-aviso,
+.h107-avisos,
+.h107-dist p,
+.h107-dist-top,
+.h107-lineas span { font-size: 14.5px; }
+
+.h107-otro-guia p,
+.h107-otro-guia li,
+.h107-grupo legend,
+.h107-mov-txt small,
+.h107-sug p,
+.h107-ben header strong,
+.h107-carga { font-size: 14.5px; }
+
+.h107-errores,
+.h107-aviso-firma { font-size: 15px; }
+
+.h107-chip { font-size: 15px; min-height: 46px; }
+.h107-ben-del { font-size: 14.5px; min-height: 44px; }
+.h107-card > h2 { font-size: 20px; }
+
+.h107-payment{border:1px solid #d5e1eb;border-radius:12px;padding:18px;min-width:0}
+.h107-payment-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}
+.h107-payment-check input[type=checkbox]{width:20px;min-width:20px;height:20px;min-height:20px;margin:0;accent-color:#022c74}
+.h107-payment .field{min-width:0}

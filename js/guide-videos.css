@@ -1,0 +1,37 @@
+/* Tutoriales H107 — sólo afecta a la página Ayuda y Guía. */
+.video-guides {margin-bottom:28px;}
+.video-guides__intro {display:flex;gap:20px;align-items:start;justify-content:space-between;margin:0 0 20px;}
+.video-guides__intro .eyebrow {margin:0 0 7px;color:var(--navy);}
+.video-guides__intro h2 {margin:0 0 6px;font-size:clamp(23px,2vw,28px);}
+.video-guides__intro p {margin:0;color:var(--muted);font-size:16px;}
+.video-guides__count {flex-shrink:0;border:1px solid #d1dce9;background:#eef3fa;color:var(--navy);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:800;}
+.video-guides__items {display:grid;gap:20px;}
+.video-guide {display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:26px;padding:23px;background:white;border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 5px 24px rgba(4,31,71,.045);align-items:center;min-width:0;}
+.video-guide__info {display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;}
+.video-guide__top {display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.video-guide__step {display:inline-grid;place-items:center;width:50px;height:50px;flex-shrink:0;background:var(--navy);color:white;border-radius:13px;font-weight:800;font-size:19px;}
+.video-guide__type {color:var(--muted);font-size:14px;font-weight:700;}
+.video-guide__info h3 {margin:0;font-size:clamp(19px,2vw,24px);line-height:1.35;letter-spacing:-.4px;}
+.video-guide__info p {font-size:16px;color:var(--muted);line-height:1.7;margin:0;}
+.video-guide__meta {display:flex;gap:8px 16px;flex-wrap:wrap;color:var(--muted);font-size:14px;font-weight:700;margin:1px 0 4px;}
+.video-guide__info .button {margin-top:5px;}
+.video-guide__player {display:flex;justify-content:center;align-items:center;min-width:0;border-radius:12px;overflow:hidden;background:#0b1830;}
+.video-guide__player video {display:block;width:100%;height:auto;object-fit:contain;max-height:min(72vh,580px);background:#0b1830;}
+.video-guide__player--horizontal video {aspect-ratio:16/9;}
+.video-guide__player--vertical {max-width:315px;width:100%;justify-self:center;}
+.video-guide__player--vertical video {aspect-ratio:9/20;max-height:min(72vh,580px);}
+.video-guides__support {margin:30px 0 17px;}
+.video-guides__support h2 {font-size:23px;margin:0 0 5px;}
+.video-guides__support p {color:var(--muted);margin:0;}
+@media(max-width:950px) {
+ .video-guide {grid-template-columns:1fr;gap:20px;}
+ .video-guide__player--horizontal {width:100%;max-width:780px;justify-self:center;}
+ .video-guide__player--vertical {max-width:315px;}
+}
+@media(max-width:600px) {
+ .video-guide {padding:16px;gap:16px;}
+ .video-guides__intro {align-items:center;gap:10px;}
+ .video-guides__count {font-size:13px;padding:6px 10px;}
+ .video-guide__player--vertical {max-width:min(280px,100%);}
+ .video-guide__player--vertical video {max-height:65vh;}
+}

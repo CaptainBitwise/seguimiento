@@ -1,0 +1,22 @@
+Options -Indexes
+DirectoryIndex index.html
+AddType application/manifest+json .webmanifest
+AddType video/mp4 .mp4
+<FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest)$">
+ <IfModule mod_headers.c>
+  Header always set Cache-Control "no-cache, must-revalidate"
+ </IfModule>
+</FilesMatch>
+<IfModule mod_headers.c>
+ Header always set X-Content-Type-Options "nosniff"
+ Header always set Referrer-Policy "no-referrer"
+ Header always set X-Frame-Options "DENY"
+ Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+ Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://vcvpuynkkgkxfqhsggoq.supabase.co; frame-src 'self' blob:; connect-src 'self' https://esm.sh https://vcvpuynkkgkxfqhsggoq.supabase.co wss://vcvpuynkkgkxfqhsggoq.supabase.co; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+</IfModule>
+<FilesMatch "^(README\.md|\.env.*)$">
+ Require all denied
+</FilesMatch>
+<FilesMatch "(?i)\.pdf$">
+ Require all denied
+</FilesMatch>

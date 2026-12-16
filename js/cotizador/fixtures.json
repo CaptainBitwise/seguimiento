@@ -1,0 +1,348 @@
+[
+ {
+  "file": "ABUELITA TRASCIENDE P100 PL20.pdf",
+  "product": "tra",
+  "edad": 63,
+  "genero": 2,
+  "plan": 6,
+  "plazo": 24,
+  "ahorro": null,
+  "sa": 400000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 400000,
+    "prima": 20480
+   }
+  ]
+ },
+ {
+  "file": "Armando-Capitaliza-P100-PL10.pdf",
+  "product": "cap",
+  "edad": 50,
+  "genero": 1,
+  "plan": 4,
+  "plazo": 24,
+  "ahorro": 16000,
+  "sa": 10000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 10000,
+    "prima": 1074
+   },
+   {
+    "cob": "EXEN_CAP",
+    "sa": 10000,
+    "prima": 323
+   },
+   {
+    "cob": 2,
+    "sa": 10000,
+    "prima": 111
+   }
+  ]
+ },
+ {
+  "file": "CAPITALIZA H - MERLIN P100 PL 10.pdf",
+  "product": "cap",
+  "edad": 37,
+  "genero": 1,
+  "plan": 4,
+  "plazo": 24,
+  "ahorro": 199000,
+  "sa": 10000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 10000,
+    "prima": 915
+   },
+   {
+    "cob": "EXEN_CAP",
+    "sa": 10000,
+    "prima": 675
+   },
+   {
+    "cob": 2,
+    "sa": 10000,
+    "prima": 94
+   }
+  ]
+ },
+ {
+  "file": "CAPITALIZA H - MERLIN.pdf",
+  "product": "cap",
+  "edad": 37,
+  "genero": 1,
+  "plan": 4,
+  "plazo": 24,
+  "ahorro": 100000,
+  "sa": 2000000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 2000000,
+    "prima": 63660
+   },
+   {
+    "cob": "EXEN_CAP",
+    "sa": 2000000,
+    "prima": 497
+   },
+   {
+    "cob": 2,
+    "sa": 2000000,
+    "prima": 18880
+   }
+  ]
+ },
+ {
+  "file": "CAPITALIZA M29 P10.pdf",
+  "product": "cap",
+  "edad": 29,
+  "genero": 2,
+  "plan": 7,
+  "plazo": 25,
+  "ahorro": 12000,
+  "sa": 10000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 10000,
+    "prima": 642
+   },
+   {
+    "cob": "EXEN_CAP",
+    "sa": 10000,
+    "prima": 210
+   },
+   {
+    "cob": 2,
+    "sa": 10000,
+    "prima": 26
+   }
+  ]
+ },
+ {
+  "file": "CAPITALIZA-SANDRA.pdf",
+  "product": "cap",
+  "edad": 25,
+  "genero": 2,
+  "plan": 4,
+  "plazo": 24,
+  "ahorro": 30000,
+  "sa": 10000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 10000,
+    "prima": 826
+   },
+   {
+    "cob": "EXEN_CAP",
+    "sa": 10000,
+    "prima": 81
+   },
+   {
+    "cob": 2,
+    "sa": 10000,
+    "prima": 81
+   }
+  ]
+ },
+ {
+  "file": "CAPITALIZAPPR H50 IVAN P100 PL10.pdf",
+  "product": "cap",
+  "edad": 50,
+  "genero": 1,
+  "plan": 4,
+  "plazo": 24,
+  "ahorro": 30000,
+  "sa": 10000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 10000,
+    "prima": 1074
+   },
+   {
+    "cob": "EXEN_CAP",
+    "sa": 10000,
+    "prima": 601
+   },
+   {
+    "cob": 2,
+    "sa": 10000,
+    "prima": 111
+   }
+  ]
+ },
+ {
+  "file": "CAPITALIZAPPR H50 IVAN P100 PL15.pdf",
+  "product": "cap",
+  "edad": 50,
+  "genero": 1,
+  "plan": 5,
+  "plazo": 24,
+  "ahorro": 30000,
+  "sa": 10000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 10000,
+    "prima": 963
+   },
+   {
+    "cob": "EXEN_CAP",
+    "sa": 10000,
+    "prima": 1069
+   },
+   {
+    "cob": 2,
+    "sa": 10000,
+    "prima": 72
+   }
+  ]
+ },
+ {
+  "file": "FABIOLA TRASCIENDE P100 PL 15.pdf",
+  "product": "tra",
+  "edad": 50,
+  "genero": 2,
+  "plan": 5,
+  "plazo": 24,
+  "ahorro": null,
+  "sa": 400000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 400000,
+    "prima": 16760
+   },
+   {
+    "cob": 8,
+    "sa": 400000,
+    "prima": 260
+   },
+   {
+    "cob": 2,
+    "sa": 400000,
+    "prima": 1332
+   }
+  ]
+ },
+ {
+  "file": "IVONNE ALEJANDRA MARTINEZ MARTINEZ TRASCIENDE P100 PL10.pdf",
+  "product": "tra",
+  "edad": 29,
+  "genero": 2,
+  "plan": 4,
+  "plazo": 24,
+  "ahorro": null,
+  "sa": 400000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 400000,
+    "prima": 12988
+   },
+   {
+    "cob": 8,
+    "sa": 400000,
+    "prima": 36
+   },
+   {
+    "cob": 2,
+    "sa": 400000,
+    "prima": 868
+   },
+   {
+    "cob": 7,
+    "sa": 400000,
+    "prima": 916
+   },
+   {
+    "cob": 4,
+    "sa": 1250000,
+    "prima": 2925
+   }
+  ]
+ },
+ {
+  "file": "SANDRA-TRASCIENDE-P100-PL10.pdf",
+  "product": "tra",
+  "edad": 25,
+  "genero": 2,
+  "plan": 4,
+  "plazo": 24,
+  "ahorro": null,
+  "sa": 550000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 550000,
+    "prima": 15261
+   },
+   {
+    "cob": 8,
+    "sa": 550000,
+    "prima": 44
+   },
+   {
+    "cob": 2,
+    "sa": 550000,
+    "prima": 1194
+   },
+   {
+    "cob": 4,
+    "sa": 1250000,
+    "prima": 2550
+   }
+  ]
+ },
+ {
+  "file": "SANRA-CAPITALIZA-P100-PL10.pdf",
+  "product": "cap",
+  "edad": 25,
+  "genero": 2,
+  "plan": 4,
+  "plazo": 24,
+  "ahorro": 28000,
+  "sa": 10000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 10000,
+    "prima": 826
+   },
+   {
+    "cob": "EXEN_CAP",
+    "sa": 10000,
+    "prima": 76
+   },
+   {
+    "cob": 2,
+    "sa": 10000,
+    "prima": 81
+   }
+  ]
+ },
+ {
+  "file": "ZOILA DIAZ TRASCIENDE P100 PL15.pdf",
+  "product": "tra",
+  "edad": 64,
+  "genero": 2,
+  "plan": 5,
+  "plazo": 24,
+  "ahorro": null,
+  "sa": 400000,
+  "rows": [
+   {
+    "cob": 5,
+    "sa": 400000,
+    "prima": 25008
+   }
+  ]
+ }
+]

@@ -1,0 +1,325 @@
+/* ==========================================================================
+   Aguilar & Asociados · Design System v1 — capa de normalización de interfaz
+   Fuente de verdad: ../DESIGN.md (fuera de public_html).
+   Se carga AL FINAL: unifica tokens y componentes sin tocar la lógica.
+   No afecta PDF ni documentos: los generadores no usan CSS del portal.
+   ========================================================================== */
+
+:root{
+  /* Marca institucional */
+  --color-primary:#022c74;          /* azul Aguilar (13:1 sobre blanco) */
+  --color-primary-hover:#0b3d8f;
+  --color-primary-active:#011f55;
+  --color-primary-soft:#e8eef8;
+  --color-primary-deep:#082550;     /* barra lateral */
+  --color-accent:#ff7802;           /* naranja: acentos, nunca texto sobre blanco */
+  --color-accent-text:#b45309;      /* naranja legible sobre blanco (5:1) */
+
+  /* Superficies y texto */
+  --color-bg:#f5f7fa;
+  --color-surface:#ffffff;
+  --color-surface-muted:#f3f5f8;
+  --color-text:#18263c;
+  --color-muted:#56637a;            /* 5.6:1 sobre --color-bg */
+  --color-border:#dfe5ed;           /* separadores decorativos */
+  --color-border-control:#7d8ca3;   /* contorno de campos: 3.4:1 (WCAG 1.4.11) */
+  --color-border-strong:#5b6a80;
+
+  /* Semánticos: texto / fondo */
+  --color-success:#1f6b43; --color-success-soft:#e7f4ed;
+  --color-warning:#8a570e; --color-warning-soft:#fff2df;
+  --color-danger:#a72c2c;  --color-danger-soft:#fff0f0;
+  --color-info:#3d5691;    --color-info-soft:#edf1ff;
+  --color-neutral:#4e6078; --color-neutral-soft:#edf1f6;
+  --color-focus:#c25700;            /* anillo de foco 4.5:1 sobre blanco */
+
+  /* Espaciado (escala de 4) */
+  --space-2xs:4px; --space-xs:8px; --space-sm:12px; --space-md:16px;
+  --space-lg:24px; --space-xl:32px; --space-2xl:48px;
+
+  /* Forma */
+  --radius-sm:8px; --radius-md:12px; --radius-lg:16px; --radius-pill:999px;
+  --shadow-sm:0 1px 2px rgba(16,32,60,.06);
+  --shadow-md:0 6px 20px rgba(16,32,60,.10);
+  --shadow-lg:0 16px 44px rgba(10,35,67,.18);
+
+  /* Tipografía */
+  --font-body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --text-xs:12px; --text-sm:13px; --text-md:15px; --text-lg:18px; --text-xl:22px;
+
+  /* Controles */
+  --control-height:48px;            /* = --aa-target-min existente */
+  --control-height-sm:40px;
+
+  /* Movimiento */
+  --motion-fast:120ms; --motion-normal:200ms; --motion-slow:260ms;
+  --ease-out:cubic-bezier(.2,.7,.2,1);
+
+  /* Alias de compatibilidad: los nombres históricos apuntan a los tokens. */
+  --navy:var(--color-primary); --deep:var(--color-primary-deep); --orange:var(--color-accent);
+  --ink:var(--color-text); --line:var(--color-border); --bg:var(--color-bg); --green:var(--color-success);
+}
+
+/* --------------------------------------------------------------------------
+   Base y foco
+   -------------------------------------------------------------------------- */
+body{font-variant-numeric:tabular-nums}
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{
+  outline:3px solid var(--color-focus);outline-offset:2px;
+}
+/* #content recibe foco programático para lectores de pantalla tras navegar:
+   no debe pintar un marco naranja alrededor de toda la página. */
+#content:focus,#content:focus-visible{outline:none}
+.eyebrow{font-size:var(--text-xs);letter-spacing:1.2px}
+small,.field small{font-size:var(--text-xs)}
+
+/* --------------------------------------------------------------------------
+   Botones: una jerarquía (primario · secundario · sutil) en todo el portal
+   -------------------------------------------------------------------------- */
+.button{
+  border-radius:10px;font-size:14px;min-height:44px;
+  transition:background-color var(--motion-fast) var(--ease-out),border-color var(--motion-fast) var(--ease-out),box-shadow var(--motion-fast) var(--ease-out),transform var(--motion-fast) var(--ease-out);
+}
+.button:hover{background:var(--color-primary-hover)}
+.button:active{transform:translateY(1px);background:var(--color-primary-active)}
+.button.secondary{border-color:#c5cfdc;color:var(--color-primary)}
+.button.secondary:hover{background:var(--color-primary-soft);border-color:#9fb1c9}
+.button.secondary:active{background:#dbe5f4}
+.button.subtle:hover{background:transparent;text-decoration:underline;text-underline-offset:3px}
+.button.small{min-height:40px;font-size:13px}
+.button:disabled,.button[aria-disabled="true"]{opacity:.55;cursor:not-allowed;transform:none}
+/* Envío en curso: indicador visible sin cambiar el texto que pone app.js. */
+.button[aria-busy="true"]{cursor:progress;opacity:.85}
+.button[aria-busy="true"]::before{
+  content:'';width:14px;height:14px;border-radius:50%;flex:none;
+  border:2px solid currentColor;border-right-color:transparent;
+  animation:ds-spin .7s linear infinite;
+}
+@keyframes ds-spin{to{transform:rotate(360deg)}}
+
+/* --------------------------------------------------------------------------
+   Campos: altura, contorno, estados (hover · focus · disabled · readonly · error)
+   Se aplica a los tres sistemas existentes (.field, .filters, .cz-field, H107).
+   -------------------------------------------------------------------------- */
+.field{gap:6px;font-size:14px;color:var(--color-text)}
+:is(.field,.filters,.cz-field,.h107-grupo) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),select,textarea){
+  min-height:var(--control-height);border:1px solid var(--color-border-control);border-radius:var(--radius-sm);
+  background-color:var(--color-surface);color:var(--color-text);font-size:16px; /* 16px evita el zoom automático de iOS */
+  transition:border-color var(--motion-fast) var(--ease-out),box-shadow var(--motion-fast) var(--ease-out),background-color var(--motion-fast);
+}
+:is(.field,.filters,.cz-field,.h107-grupo) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea):hover:not(:disabled,[readonly]){border-color:var(--color-border-strong)}
+:is(.field,.filters,.cz-field,.h107-grupo) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea):focus-visible{
+  outline:none;border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(2,44,116,.18);
+}
+:is(.field,.filters,.cz-field,.h107-grupo) :is(input,select,textarea):disabled{
+  background-color:#eef1f5;color:#6b778a;border-color:#c5cfdc;cursor:not-allowed;
+}
+:is(.field,.filters,.cz-field,.h107-grupo) :is(input,textarea)[readonly]{
+  background-color:var(--color-surface-muted);border-color:#c5cfdc;color:var(--color-text);
+}
+/* Error: solo tras interactuar (no castiga al abrir el formulario). */
+:is(.field,.filters,.cz-field,.h107-grupo) :is(input,select,textarea):user-invalid{
+  border-color:var(--color-danger);background-color:#fffafa;
+}
+:is(.field,.filters,.cz-field,.h107-grupo) :is(input,select,textarea):user-invalid:focus-visible{box-shadow:0 0 0 3px rgba(167,44,44,.18)}
+::placeholder{color:#7a8699;opacity:1}
+.field textarea{line-height:1.55}
+input[type=checkbox],input[type=radio]{accent-color:var(--color-primary)}
+fieldset{border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-md)}
+legend{padding:0 6px;font-weight:700;font-size:14px}
+
+/* Mensajes de error de formulario */
+.form-error:empty,#formError:empty{display:none}
+.error{border:1px solid #f1c9c9;border-left:4px solid var(--color-danger);border-radius:var(--radius-sm);padding:12px 14px;font-size:14px}
+.callout{border-radius:var(--radius-md);font-size:14px;line-height:1.55}
+
+/* --------------------------------------------------------------------------
+   Superficies
+   -------------------------------------------------------------------------- */
+.card{border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+.metric{border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
+
+/* --------------------------------------------------------------------------
+   Estados: texto + forma (punto) + color. Nunca solo color.
+   -------------------------------------------------------------------------- */
+.badge{align-items:center;gap:6px;font-size:12px;padding:4px 9px;border-radius:var(--radius-pill);font-weight:700}
+.badge::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.badge.recibida::before,.badge.pendiente_aprobacion::before{background:transparent;box-shadow:inset 0 0 0 2px currentColor}
+.badge.esperando_informacion::before{border-radius:2px;transform:rotate(45deg)}
+
+/* --------------------------------------------------------------------------
+   Shell
+   -------------------------------------------------------------------------- */
+.topbar{padding-top:16px;padding-bottom:16px;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(6px);position:sticky;top:0;z-index:20}
+.nav button{transition:background-color var(--motion-fast) var(--ease-out),color var(--motion-fast)}
+.page-heading{margin-bottom:var(--space-lg)}
+.page-heading p{font-size:14px}
+
+/* Resumen: acciones rápidas compactas y métricas legibles */
+.quick-actions{display:flex;flex-wrap:wrap;gap:var(--space-xs);margin:0 0 var(--space-lg)}
+.metric small{font-size:var(--text-xs)}
+.metric .metric-top{font-size:13px;font-weight:600;color:var(--color-text)}
+.request-row .folio{font-size:var(--text-xs);letter-spacing:.3px}
+.request-row p{font-size:13px}
+.request-row button{font-size:15px}
+
+@media(max-width:760px){
+  .topbar{position:static;padding:10px 16px}
+  .topbar .crumb{display:none}
+  .topbar .actions{flex-wrap:nowrap;gap:6px;justify-content:space-between}
+  .aa-scale{flex-wrap:nowrap;gap:4px}
+  .aa-scale-btn{min-width:40px;min-height:40px;padding:6px 8px}
+  .aa-scale-btn.aa-comfort{font-size:13px;padding:6px 8px;white-space:nowrap}
+  /* El nivel se sigue anunciando (aria-live) pero no ocupa una fila visual. */
+  .aa-scale-value{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .topbar .avatar{width:34px;height:34px;flex:none}
+  .topbar [data-action="logout"]{min-height:40px;padding:6px 4px;flex:none}
+  .quick-actions .button{flex:1 1 calc(50% - var(--space-xs));min-width:0;white-space:normal;text-align:center}
+  .page-heading .button{width:100%}
+  .request-row .badge{font-size:12px}
+}
+
+/* --------------------------------------------------------------------------
+   Cotizador: un solo azul de acción (el institucional) en todo el portal
+   -------------------------------------------------------------------------- */
+.cz-module{--cz-action:var(--color-primary);--cz-action-hover:var(--color-primary-hover)}
+
+/* --------------------------------------------------------------------------
+   Movimiento reducido
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+  .button[aria-busy="true"]::before{animation:none;border-right-color:currentColor;opacity:.6}
+}
+
+/* ==========================================================================
+   v1.1 · Extensión a todo el portal
+   ========================================================================== */
+
+/* Texto mínimo 12 px en todo el shell */
+.nav-label,.brand small,.online,.topbar .crumb{font-size:var(--text-xs)}
+.skip{top:0;transform:translateY(-120%);transition:transform var(--motion-fast)}
+.skip:focus{top:0;transform:translateY(10px)}
+
+/* --------------------------------------------------------------------------
+   Mis solicitudes: filtros legibles y filas escaneables
+   -------------------------------------------------------------------------- */
+.filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(130px,1fr)) repeat(2,minmax(150px,1fr)) auto;gap:var(--space-sm);align-items:end;margin-bottom:var(--space-md)}
+.filters label{font-size:13px;font-weight:600;color:var(--color-text);gap:6px}
+.filters .button{min-height:var(--control-height)}
+@media(max-width:1200px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.filters .button{grid-column:auto}}
+@media(max-width:760px){.filters{grid-template-columns:1fr 1fr}.filters .button{grid-column:1/-1}}
+.request-row{align-items:start;padding:16px 12px;margin:0 -12px;border-radius:var(--radius-sm);transition:background-color var(--motion-fast)}
+.request-row:hover{background:#f7f9fc}
+.request-row:has(button[data-request]:focus-visible){background:var(--color-primary-soft)}
+.request-row button[data-request]{min-height:32px;text-align:left}
+.pagination{justify-content:space-between;margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--color-border)}
+@media(max-width:760px){
+  /* Estado arriba, junto al folio; el título ocupa todo el ancho. */
+  .request-row{grid-template-columns:1fr;gap:4px}
+  .request-row>div:last-child{order:-1}
+}
+
+/* --------------------------------------------------------------------------
+   Datos (dl.facts), conversación e historial
+   -------------------------------------------------------------------------- */
+.facts dt{font-size:var(--text-xs);font-weight:600;letter-spacing:.2px;color:var(--color-muted)}
+.facts dd{font-size:14px;color:var(--color-text)}
+.status-next{border-radius:var(--radius-md)}
+#messages{display:grid;gap:var(--space-sm);margin-bottom:var(--space-md)}
+.message{border-radius:var(--radius-md);padding:12px 14px;font-size:14px;line-height:1.55;max-width:88%}
+.message small{display:block;margin-bottom:4px;font-weight:600}
+.message.admin{justify-self:start;background:var(--color-primary-soft);border:1px solid #cfdcf0}
+.message:not(.admin){justify-self:end;background:var(--color-surface);border:1px solid var(--color-border)}
+@media(max-width:760px){.message{max-width:100%}}
+
+/* --------------------------------------------------------------------------
+   Traspaso: pólizas con etiqueta visible en móvil
+   -------------------------------------------------------------------------- */
+.policy-head{font-size:var(--text-xs)}
+.policy-cell{display:grid;gap:4px;min-width:0}
+.policy-cell-label{display:none;font-size:13px;font-weight:600;color:var(--color-text)}
+.policy-row :is(input,select){border-color:var(--color-border-control);min-height:var(--control-height);font-size:16px}
+.policy-row :is(input,select):focus-visible{outline:none;border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(2,44,116,.18)}
+.policy-row :is(input,select):user-invalid{border-color:var(--color-danger);background-color:#fffafa}
+@media(max-width:760px){
+  .policy-cell-label{display:block}
+  .policy-row{background:var(--color-surface-muted);border-color:var(--color-border)}
+  .policy-row [data-action="remove-policy"]{justify-self:start;padding-left:0}
+  .policy-row [data-action="remove-policy"]:disabled{display:none}
+}
+.signature-block canvas,[data-sign-canvas]{border-color:var(--color-border-control)!important}
+
+/* --------------------------------------------------------------------------
+   Servicios de Caja
+   -------------------------------------------------------------------------- */
+.caja-card h3{display:flex;align-items:center;gap:10px;margin:var(--space-sm) 0 0;padding-top:var(--space-md);border-top:1px solid var(--color-border);font-size:16px}
+.caja-card form>h3:first-of-type{border-top:0;padding-top:0}
+.step-num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--color-primary);color:#fff;font-size:13px;font-weight:800;flex:none}
+.quick-routes{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-xs);padding:var(--space-sm);background:var(--color-surface-muted);border-radius:var(--radius-md)}
+.caja-payment{display:flex;flex-wrap:wrap;gap:var(--space-xs) var(--space-md)}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.check input{width:20px;height:20px;flex:none}
+.doc-row{display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm);padding:var(--space-sm) 0;border-bottom:1px solid var(--color-border)}
+.doc-row:last-child{border-bottom:0}
+.caja-detail{margin-top:var(--space-md);padding:var(--space-md);border:1px solid var(--color-border);border-radius:var(--radius-md);background:#fbfcfe}
+.file-counter.over-limit{color:var(--color-danger);font-weight:700}
+
+/* --------------------------------------------------------------------------
+   Inicio de sesión
+   -------------------------------------------------------------------------- */
+.auth-tabs button{min-height:44px;font-size:15px}
+.auth-form .button[type=submit]{width:100%}
+.auth-foot{font-size:13px}
+
+/* --------------------------------------------------------------------------
+   Cotizador · tablas financieras: primera columna fija y cifras alineadas
+   -------------------------------------------------------------------------- */
+.cz-scroll{scrollbar-gutter:stable;background:
+  linear-gradient(90deg,#fff 30%,rgba(255,255,255,0)) left/24px 100% no-repeat local,
+  linear-gradient(270deg,#fff 30%,rgba(255,255,255,0)) right/24px 100% no-repeat local,
+  radial-gradient(farthest-side at 0 50%,rgba(16,32,60,.16),transparent) left/10px 100% no-repeat scroll,
+  radial-gradient(farthest-side at 100% 50%,rgba(16,32,60,.16),transparent) right/10px 100% no-repeat scroll}
+.cz-scroll table{font-variant-numeric:tabular-nums}
+@media(min-width:761px){
+  /* Proyección: la primera columna (año/edad) se queda fija al desplazar. */
+  .cz-scroll:not(.cz-coverage-scroll) tbody td:first-child,.cz-scroll:not(.cz-coverage-scroll) thead th:first-child{position:sticky;left:0;z-index:2;background:#f4f7fb;box-shadow:1px 0 0 #d5deea}
+  .cz-scroll:not(.cz-coverage-scroll) thead th:first-child{z-index:3;background:#e8eef3}
+  /* Importes alineados a la derecha para comparar magnitudes. Solo alineación: el texto no cambia. */
+  .cz-scroll:not(.cz-coverage-scroll) :is(td,th):not(:first-child),
+  .cz-coverage-table :is(td,th):nth-child(n+3){text-align:right}
+}
+
+/* Pasos (cotizador y H107): el paso actual se distingue también por forma */
+[data-cz-step-dot][aria-current="step"],[data-h107="paso"][aria-current="step"]{font-weight:800}
+
+#policyRows{display:grid;gap:var(--space-sm)}
+@media(max-width:760px){.filters label:nth-child(4){grid-column:1/-1}}
+/* Cotizador: mismo patrón para todos los productos (quote-ui.js) */
+.cz-params-title{margin:var(--space-md) 0 0;font-size:1rem;color:var(--color-text)}
+@media(min-width:761px){.cz-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* .cz-check es la celda de 70px de la tabla de coberturas; como etiqueta va en línea */
+label.cz-check{display:flex;align-items:center;gap:var(--space-sm);width:auto;text-align:left;font-weight:600}
+/* Cuatro productos: dos por fila para que ninguno quede suelto */
+@media(min-width:761px){.cz-module .cz-ds-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* --------------------------------------------------------------------------
+   Jerarquía del portal: el Cotizador es la acción principal
+   -------------------------------------------------------------------------- */
+.sidebar .nav button span:first-child{display:inline-flex;justify-content:center}
+.sidebar .nav button[data-route="cotizador"]{margin-bottom:var(--space-sm);border:1px solid rgb(255 120 2 / .55);background:rgb(255 120 2 / .14);color:#fff;font-weight:700}
+.sidebar .nav button[data-route="cotizador"] span:first-child{color:var(--color-accent)}
+.sidebar .nav button[data-route="cotizador"]:hover{background:rgb(255 120 2 / .26)}
+.sidebar .nav button[data-route="cotizador"].active{background:var(--color-accent);border-color:var(--color-accent);color:#18263c;box-shadow:none}
+.sidebar .nav button[data-route="cotizador"].active span:first-child{color:#18263c}
+.quote-band{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-md);padding:28px 30px;margin-bottom:var(--space-lg);border-radius:var(--radius);background:var(--color-primary-deep);color:#fff;border-left:6px solid var(--color-accent)}
+.quote-band h2{margin:0 0 6px;font-size:clamp(22px,2.4vw,30px);color:#fff}
+.quote-band p{margin:0;color:#d3deee;max-width:52ch}
+.quote-band .button{min-height:50px;padding-inline:26px;font-size:1rem}
+.quote-band .button.orange:hover{background:#ff9433}
+@media(max-width:760px){
+  .sidebar .nav button[data-route="cotizador"]{grid-column:1/-1;margin-bottom:4px}
+  .quote-band{padding:20px}
+  .quote-band .button{width:100%}
+}
