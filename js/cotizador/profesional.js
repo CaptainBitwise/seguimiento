@@ -17,6 +17,9 @@
 // (cinco escenarios de Profesional y Abuelos, fijados en profesional.test.mjs).
 import {printableColumns} from './projection-model.js';
 import {PRODUCT_PRO, PRODUCT_PAB, LIBERACION_PROFESIONAL} from './data-profesional.js';
+import {columnasProyeccion} from './profesional-columnas.js';
+
+export {columnasProyeccion, catalogoColumnas} from './profesional-columnas.js';
 
 export const PRIMAS_COTEJADAS = true;
 export const PROFESIONAL = Object.freeze({pro: PRODUCT_PRO, pab: PRODUCT_PAB});
@@ -204,7 +207,8 @@ export function quoteProfesional(input) {
  * Marcadores del Formato Flexible propios de Profesional (format-model.js los aplica
  * sobre los generales). Cotejado con el PDF de Nautilus 3.1.11.14 de Abuelos
  * (_ux-work/profesional/referencia): «Plazo de pago: 10 años», Contratante y Menor
- * con su edad, inflación del escenario predefinido de Profesional (0.00 %).
+ * con su edad. |INFLACION| y |TasaInteres| salen del escenario elegido (format-model.js);
+ * ProyeccionEscenarioFinancieroPredefinidoTasas de 12 y 20 son las de Trasciende: 0/1, 3.5/4.535, 5/6.05 %.
  */
 export function profesionalPlaceholders(document, base) {
   const input = document?.snapshot?.input || {};
@@ -216,7 +220,6 @@ export function profesionalPlaceholders(document, base) {
   const pagos = plan === 1 ? plazo : p.planes.find(x => x.id === plan)?.pagos ?? null;
   const anios = n => (n == null ? '' : `${n} ${n === 1 ? 'año' : 'años'}`);
   const menor = int(input.menor);
-  const escenario = ESCENARIO_PREDEFINIDO;
   return {
     ...base,
     '|PLAZOSELECCIONADO|': anios(plazo),
@@ -229,8 +232,6 @@ export function profesionalPlaceholders(document, base) {
     '|EXTRA_MENOR|': menor == null ? 'none' : 'block',
     '|EDADMENOR|': menor == null ? '' : String(menor),
     '|MENOR_YEARTAG|': menor === 1 ? 'año' : 'años',
-    '|INFLACION|': escenario.inflacion,
-    '|TasaInteres|': escenario.tasa,
     // Glosario con los tooltips de ColumnaProducto, sólo de las columnas impresas.
     '|DescripcionProyeccion|': glosarioProyeccion(key, document?.projection, document?.layout),
   };
@@ -243,10 +244,6 @@ function glosarioProyeccion(key, projection, layout) {
     .filter(c => tooltips.get(c.label)).map(c => `• ${c.label}:${tooltips.get(c.label)}`).join('\n');
 }
 
-// ProyeccionEscenarioFinancieroPredefinidoTasas, productos 12 y 20, escenario 1 (seleccionado):
-// tasa 1.00 %, inflación 0.00 %.
-const ESCENARIO_PREDEFINIDO = Object.freeze({inflacion: '0.00', tasa: '1.00'});
-
 // ── Proyección (valores en efectivo) ─────────────────────────────────────────
 // Reglas observadas en Nautilus 3.1.11.14 (cotejo 2026-12-15, casos A, A con ahorro
 // $123,457 y D; _ux-work/profesional/referencia):
@@ -257,18 +254,32 @@ const ESCENARIO_PREDEFINIDO = Object.freeze({inflacion: '0.00', tasa: '1.00'});
 //  · Los acumulados suman las primas sin redondear y se redondean al mostrarse
 //    (D: 54,190.5 por año → $108,381 en el año 2).
 //  · Los % de recuperación: cociente redondeado a 3 decimales y ×100 en punto flotante.
-//  · Escenario predefinido (inflación 0.00 %): el valor proyectado es el garantizado y no hay
-//    aportaciones adicionales, retiros ni fondo.
+//  · Escenario (REA de Nautilus 3.1.11.14, ProyeccionProfesional::CalculaFondoProyeccionProfesional
+//    0x4fe270 y su auxiliar 0x4f8860): con g = (1 + inflación)^(año − 1),
+//      prima de cada cobertura vigente × g (los acumulados suman esas primas sin redondear),
+//      Suma Asegurada × g y Ahorro Garantizado × g mientras año ≤ plazo,
+//      Valor en Efectivo Proyectado = round(Factor × Ahorro × g / 1000) y los % de
+//      recuperación se calculan sobre él. El Valor en Efectivo (garantizado) no crece.
+//    Con inflación 0.00 % (escenario Bajo) el valor proyectado es el garantizado.
+//  · Sin aportaciones adicionales, retiros ni fondo: esas columnas valen 0.
 //  · «Prorrogado» (años, meses, efectivo) usa tablas de mortalidad: no se ofrece.
 const BASICA = new Set([FALLECIMIENTO, AG, 8, 11, 16]);
-const SIN_PRORROGADO = new Set([10, 11, 12]);
+// redondearNumero de Nautilus: round() de MSVCR120, mitad hacia afuera.
+const rhu = x => (x >= 0 ? Math.floor(x + 0.5) : Math.ceil(x - 0.5));
 
-/** Columnas de la proyección que el portal puede calcular, en el orden de Nautilus. */
-export function columnasProyeccion(key) {
-  return (PROFESIONAL[key]?.columnas ?? []).filter(c => !SIN_PRORROGADO.has(c.id));
+/** Años que dura la proyección (el plazo del ahorro) y años de pago. */
+export function aniosProfesional(key, plazo) {
+  return valorPlazo(key, plazo);
+}
+export function pagosProfesional(key, plan, plazo) {
+  const p = PROFESIONAL[key];
+  if (!p) return null;
+  const meta = p.planes.find(x => x.id === Number(plan));
+  if (!meta) return null;
+  return meta.id === 1 ? valorPlazo(key, plazo) : meta.pagos ?? null;
 }
 
-export function proyeccionProfesional(input) {
+export function proyeccionProfesional(input, inflacion = 0) {
   const key = input?.product;
   const p = PROFESIONAL[key];
   if (!p) throw new Error('Producto no reconocido.');
@@ -288,25 +299,38 @@ export function proyeccionProfesional(input) {
   const proteccion = result.rows.find(r => r.id === FALLECIMIENTO)?.sa ?? 0;
   const tabla = plan === 1 ? p.valoresGarantizados : p.valoresGarantizadosLimitados;
   const columnas = columnasProyeccion(key).map((c, i) => ({id: `c${i}`, label: c.descripcion, col: c.id}));
+  const infl = Number(inflacion) / 100;
+  if (!Number.isFinite(infl) || infl < 0) throw new Error('Captura una inflación válida para la proyección.');
   const rows = [];
-  let anualAcum = 0n, basicaAcum = 0n, totalAcum = 0;
+  // Sin inflación se conserva la aritmética exacta (×10^7) cotejada al peso con Nautilus.
+  let anualAcum = 0n, basicaAcum = 0n, totalAcum = 0, anualReal = 0, basicaReal = 0;
   // Como Nautilus, en punto flotante: cociente a 3 decimales y luego ×100 al entero
   // (0.285 × 100 = 28.4999… → 28 %; 0.815 × 100 = 81.5 → 82 %).
-  const pct = (ve, den) => den === 0n ? 0 : Math.round(Math.round(ve / (Number(den) / 1e7) * 1000) / 1000 * 100);
+  const pct = (ve, den) => den === 0 ? 0 : Math.round(Math.round(ve / den * 1000) / 1000 * 100);
   for (let anio = 1; anio <= plazo; anio++) {
     const alcanzada = edad + anio - 1;
+    const g = (1 + infl) ** (anio - 1);
     const activas = anio <= pagos ? filas.filter(f => alcanzada < f.cancela) : [];
-    const primaAnual = activas.reduce((t, f) => t + f.prima, 0);
+    const basicas = activas.filter(f => BASICA.has(f.id));
+    const real = list => list.reduce((t, f) => t + Number(f.exacta) / 1e7 * g, 0);
+    const primaAnual = infl === 0 ? activas.reduce((t, f) => t + f.prima, 0) : rhu(real(activas));
     anualAcum += activas.reduce((t, f) => t + f.exacta, 0n);
-    basicaAcum += activas.filter(f => BASICA.has(f.id)).reduce((t, f) => t + f.exacta, 0n);
+    basicaAcum += basicas.reduce((t, f) => t + f.exacta, 0n);
+    anualReal += real(activas); basicaReal += real(basicas);
     totalAcum += primaAnual;
     const llave = plan === 1 ? `${plazo}1${anio}` : `${plazo}1${anio}${pagos}`;
     const factor = tabla[llave];
     if (factor === undefined) throw new Error(`Nautilus no tiene valor garantizado para el año ${anio} de este plan.`);
     const ve = round(BigInt(factor) * BigInt(ahorro), 100000n);
-    const valores = {1: anio, 2: alcanzada, 3: primaAnual, 4: 0, 5: 0, 6: primaAnual, 7: ve, 8: ve, 9: 0,
-      13: pct(ve, basicaAcum), 14: proteccion, 15: pct(ve, anualAcum), 19: round(basicaAcum, MILL), 20: round(anualAcum, MILL),
-      22: proteccion, 32: totalAcum, 33: ahorro};
+    // Los factores se guardan ×100 (dos decimales de la tabla de Nautilus).
+    const vep = infl === 0 ? ve : rhu(factor / 100 * ahorro * g / 1000);
+    const anualDen = infl === 0 ? Number(anualAcum) / 1e7 : anualReal;
+    const basicaDen = infl === 0 ? Number(basicaAcum) / 1e7 : basicaReal;
+    const crece = v => (infl === 0 ? v : rhu(v * g));
+    const valores = {1: anio, 2: alcanzada, 3: primaAnual, 4: 0, 5: 0, 6: primaAnual, 7: ve, 8: vep, 9: 0,
+      13: pct(vep, basicaDen), 14: crece(proteccion), 15: pct(vep, anualDen),
+      19: infl === 0 ? round(basicaAcum, MILL) : rhu(basicaReal), 20: infl === 0 ? round(anualAcum, MILL) : rhu(anualReal),
+      22: crece(proteccion), 32: totalAcum, 33: crece(ahorro)};
     rows.push(Object.fromEntries(columnas.map(c => [c.id, String(valores[c.col])])));
   }
   return {columns: columnas.map(({id, label}) => ({id, label})), rows, product: key,

@@ -79,7 +79,7 @@ export async function buildProjectionPdf(document, library) {
   const {snapshot, client, profile, projection, layout} = document;
   const {input, result} = snapshot;
   const con = input.product === 'con';
-  const artId = {cap: 17, tra: 7, dot: 10, pro: 12, pab: 20}[input.product];
+  const artId = {cap: 17, tra: 7, trm: 7, dot: 10, pro: 12, pab: 20}[input.product];
   const productArt = con ? 'consolida/producto14.png' : `producto${artId}.png`;
   const benefitArt = con ? null : `beneficioasegurado${artId}.png`;
   const {PDFDocument, StandardFonts, rgb, PDFOperator, PDFOperatorNames} = library || await import('https://esm.sh/pdf-lib@1.17.1');

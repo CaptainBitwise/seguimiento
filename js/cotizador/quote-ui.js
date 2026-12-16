@@ -94,7 +94,7 @@ export function payFormsHtml(product, result, plan) {
   return `<section class="cz-payforms" aria-label="Formas de pago">
     <h3>Formas de pago</h3>
     <ul class="cz-payforms-list">${items}</ul>
-    <p class="muted">Recargo por pago fraccionado del catálogo de Nautilus aplicado al total anual; importes redondeados al peso.</p>
+    <p class="muted">Incluye el recargo por pago fraccionado; importes redondeados al peso.</p>
   </section>`;
 }
 
@@ -113,7 +113,7 @@ export function totalsHtml(product, result, plan) {
     <div class="cz-coverage-payable"><span>Total anual a pagar</span><strong>${formatMoney(result.totalAnual)}</strong></div>
   </div>
   ${payDetailsHtml(product, result, plan)}
-  <p class="cz-coverage-note">Las primas corresponden a las coberturas seleccionadas${ahorro ? ' más la aportación anual de ahorro' : ''}. Las proyecciones se cotejan con Nautilus.</p>`;
+  <p class="cz-coverage-note">Las primas corresponden a las coberturas seleccionadas${ahorro ? ' más la aportación anual de ahorro' : ''}.</p>`;
 }
 
 /** Paso 5. rows: [etiqueta, valor]; coverages: nombres incluidos. */

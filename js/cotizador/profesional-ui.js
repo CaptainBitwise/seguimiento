@@ -5,11 +5,8 @@
 import {escape as e} from '../domain.js';
 import {nameFieldHtml, habitFieldHtml, fieldErr} from './quote-ui.js';
 import {formatMoney} from './engine.js';
-import {sectionOptions, defaultSectionState, normalizeSections} from './format-model.js';
-import {validateDocument, productName, normalizeLayout, PRINT_COLUMN_LIMIT} from './projection-model.js';
-import {formatProjectionCell} from './number-format.js';
 import {PROFESIONAL, PRIMAS_COTEJADAS, QUIEN_PAGA, esProfesional, planesDe, plazosDisponibles, motivoSinPlazos,
-  rangoAsegurado, rangoMenor, valorPlazo, LIBERACION, proyeccionProfesional, columnasPorOmision} from './profesional.js';
+  rangoAsegurado, rangoMenor, valorPlazo, LIBERACION} from './profesional.js';
 
 const opts = (items, selected, placeholder) =>
   `<option value="">${e(placeholder)}</option>` +
@@ -32,7 +29,7 @@ function enfoqueCard(key, product) {
     : [`Asegurado de ${amin} a ${amax} años`, 'Solo ahorro garantizado, sin protección por fallecimiento', 'Siempre paga en 1, 5 o 10 años'];
   return `<label class="cz-ds-choice">
     <input type="radio" name="enfoque" value="${key}" ${product === key ? 'checked' : ''}>
-    <span class="cz-ds-choice-body"><strong>${e(QUIEN_PAGA[key].titulo)}</strong><small>${e(p.nombre)} · en Nautilus: modo ${key === 'pro' ? 'Producto' : 'Enfoque'}</small>
+    <span class="cz-ds-choice-body"><strong>${e(QUIEN_PAGA[key].titulo)}</strong><small>${e(p.nombre)}</small>
       <ul class="cz-pf-facts">${hechos.map(h => `<li>${e(h)}</li>`).join('')}</ul></span>
   </label>`;
 }
@@ -200,129 +197,4 @@ export function profesionalSummaryRows(form) {
 /** Aviso fijo mientras las primas no estén cotejadas con Nautilus. */
 export function cotejoNoteHtml() {
   return PRIMAS_COTEJADAS ? '' : `<p class="cz-pf-cotejo" role="note"><strong>Primas pendientes de cotejo con Nautilus.</strong> Se calculan con las tarifas de la liberación ${LIBERACION}, pero todavía no se comparan al peso contra cotizaciones impresas. Úsalas solo como referencia interna.</p>`;
-}
-
-/**
- * Paso 6: sólo el formato tradicional de Nautilus (sin Propuesta Aguilar). Mismo
- * generador, validación de vigencia y lista de formatos guardados que los demás
- * productos. La «Proyección» lleva los valores en efectivo de Nautilus.
- */
-const PROYECCION = 44;
-export function mountProfesionalPdf(container, {getQuote, getClient, profile, authorize, onSaved, offlineMode = () => false}) {
-  const events = new AbortController();
-  let destroyed = false, busy = false, url = null, revision = 0;
-  let product, state, elegidas, tabla, error;
-  const reiniciar = () => {
-    product = getQuote()?.input?.product;
-    // La proyección viene marcada: es lo que el agente busca al entregar Profesional.
-    state = {...defaultSectionState(product), [PROYECCION]: true};
-    elegidas = new Set(columnasPorOmision(product));
-  };
-  const calcular = () => {
-    tabla = null; error = '';
-    const quote = getQuote();
-    if (!quote?.result?.ok || !esProfesional(quote.input?.product)) return;
-    try { tabla = proyeccionProfesional(quote.input); } catch (err) { error = err.message; }
-  };
-  const layout = () => {
-    const columns = tabla?.columns ?? [];
-    return normalizeLayout(columns, {order: columns.map(c => c.id), hidden: columns.filter(c => !elegidas.has(c.label)).map(c => c.id)});
-  };
-  const message = (text, err = false) => {
-    const box = container.querySelector('[data-pf-message]');
-    if (box) { box.textContent = text; box.className = err ? 'cz-errors' : 'muted'; box.setAttribute('role', err ? 'alert' : 'status'); }
-  };
-  const revoke = () => { if (url) { URL.revokeObjectURL(url); url = null; } const box = container.querySelector('[data-pf-preview]'); if (box) box.innerHTML = ''; };
-  function columnasHtml() {
-    if (!state[PROYECCION]) return '';
-    if (error) return `<p class="cz-errors" role="alert">${e(error)}</p>`;
-    if (!tabla) return '';
-    const llenas = elegidas.size >= PRINT_COLUMN_LIMIT;
-    const visibles = tabla.columns.filter(c => elegidas.has(c.label));
-    return `<fieldset class="cz-sections cz-pf-columnas"><legend>Columnas de la proyección · ${elegidas.size} de ${PRINT_COLUMN_LIMIT} en el PDF</legend>
-      ${tabla.columns.map((c, i) => {
-        const on = elegidas.has(c.label), fija = i === 0;
-        return `<label class="cz-section${fija ? ' cz-section-locked' : ''}"><input type="checkbox" data-pf-col="${e(c.label)}" ${on ? 'checked' : ''} ${fija || (!on && llenas) ? 'disabled' : ''}> ${e(c.label)}</label>`;
-      }).join('')}</fieldset>
-      <p class="muted">Valores garantizados de Nautilus con el escenario predefinido (inflación 0.00 %). Como en Nautilus, el PDF imprime hasta ${PRINT_COLUMN_LIMIT} columnas.</p>
-      <div class="cz-scroll" tabindex="0" role="region" aria-label="Vista previa de la proyección"><table><thead><tr>${visibles.map(c => `<th scope="col">${e(c.label)}</th>`).join('')}</tr></thead>
-      <tbody>${tabla.rows.map(r => `<tr>${visibles.map(c => `<td class="cz-num" data-label="${e(c.label)}">${e(formatProjectionCell(c.label, r[c.id]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  }
-  function draw() {
-    revoke();
-    container.innerHTML = `<section class="card stack cz-projections">
-      <div><h2>Formato tradicional · Nautilus</h2><p class="muted">${e(productName(product))} se entrega únicamente con el estudio técnico de Nautilus.</p></div>
-      ${cotejoNoteHtml()}
-      <div data-pf-message role="status" aria-live="polite"></div>
-      <div class="cz-sections" role="group" aria-label="Secciones del formato"><p class="muted">Secciones del formato</p>${sectionOptions(product).map(o =>
-        `<label class="cz-section${o.locked ? ' cz-section-locked' : ''}"><input type="checkbox" data-pf-section="${o.id}" ${o.locked || state[o.id] ? 'checked' : ''} ${o.locked ? 'disabled' : ''}> ${e(o.name)}</label>`).join('')}</div>
-      <div data-pf-columnas>${columnasHtml()}</div>
-      <button type="button" class="button" data-pf-pdf ${offlineMode() || !PRIMAS_COTEJADAS ? 'disabled' : ''}>Generar PDF tradicional</button>
-      <div data-pf-preview></div>
-    </section>`;
-  }
-  const redibujarColumnas = () => { const box = container.querySelector('[data-pf-columnas]'); if (box) box.innerHTML = columnasHtml(); };
-  async function generar(button) {
-    if (busy) return;
-    try {
-      if (offlineMode()) throw new Error('La descarga de documentos requiere conexión y autorización vigente.');
-      const quote = getQuote();
-      if (!quote?.result?.ok) throw new Error('Completa una cotización válida antes de generar el documento.');
-      const conProyeccion = Boolean(state[PROYECCION]);
-      if (conProyeccion && !tabla) throw new Error(error || 'No fue posible calcular la proyección de esta cotización.');
-      const format = conProyeccion ? 'proyeccion' : 'ficha';
-      const sections = normalizeSections(product, state, format);
-      const projection = conProyeccion ? structuredClone(tabla) : {columns: [], rows: [], product, source: '', notes: ''};
-      const doc = {snapshot: structuredClone(quote), client: getClient(), profile, projection,
-        layout: conProyeccion ? layout() : normalizeLayout([]), format, sections};
-      validateDocument(doc);
-      const stamp = ++revision; busy = true; button.disabled = true;
-      message('Validando vigencia y preparando el PDF…');
-      const access = await authorize(); if (destroyed || stamp !== revision) return;
-      if (access?.catalog_version) doc.catalogVersion = access.catalog_version;
-      const {buildProjectionPdf} = await import('./projection-pdf.js');
-      const bytes = await buildProjectionPdf(doc); if (destroyed || stamp !== revision) return;
-      revoke();
-      url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
-      container.querySelector('[data-pf-preview]').innerHTML = `<p>Documento listo para revisar.</p><a class="button" href="${url}" download="cotizador-${product}.pdf">Descargar PDF</a> <a class="button secondary" href="${url}" target="_blank" rel="noopener">Abrir en otra pestaña</a>`;
-      let status = 'PDF generado. Revisa los importes antes de entregarlo.';
-      if (typeof onSaved === 'function') {
-        try { await onSaved({...doc, product: productName(product)}); }
-        catch (err) { status = `PDF listo, pero no quedó en la lista de formatos guardados: ${err?.message || 'intenta de nuevo.'}`; }
-      }
-      message(status);
-    } catch (err) {
-      if (!destroyed) message(err.message || 'No fue posible generar el formato.', true);
-    } finally {
-      busy = false;
-      if (!destroyed) button.disabled = offlineMode() || !PRIMAS_COTEJADAS;
-    }
-  }
-  container.addEventListener('change', event => {
-    const t = event.target;
-    if (t.dataset.pfSection !== undefined) {
-      state = {...state, [Number(t.dataset.pfSection)]: t.checked}; revision++; revoke();
-      if (Number(t.dataset.pfSection) === PROYECCION) redibujarColumnas();
-    } else if (t.dataset.pfCol !== undefined) {
-      if (t.checked && elegidas.size < PRINT_COLUMN_LIMIT) elegidas.add(t.dataset.pfCol);
-      else if (!t.checked) elegidas.delete(t.dataset.pfCol);
-      revision++; revoke(); redibujarColumnas();
-    }
-  }, {signal: events.signal});
-  container.addEventListener('click', event => {
-    const button = event.target.closest('[data-pf-pdf]');
-    if (button) { event.preventDefault(); void generar(button); }
-  }, {signal: events.signal});
-  reiniciar(); calcular(); draw();
-  return {
-    update() {
-      if (destroyed) return;
-      revision++;
-      const next = getQuote()?.input?.product;
-      if (next !== product) { reiniciar(); calcular(); draw(); }
-      else { calcular(); revoke(); redibujarColumnas(); }
-    },
-    hasWork() { return false; },
-    destroy() { destroyed = true; revision++; events.abort(); revoke(); container.innerHTML = ''; },
-  };
 }

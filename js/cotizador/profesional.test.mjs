@@ -266,3 +266,65 @@ test('PDF con la sección Proyección suma su hoja y el glosario de las columnas
     assert.equal(pdf.getPageCount(), 3, key);
   }
 });
+
+// ── Escenario financiero (REA: ProyeccionProfesional 0x4fe270 / 0x4f8860) ──
+// Cotejo celda por celda contra la pestaña Proyección de Nautilus 3.1.11.14 en vivo
+// (2026-12-16): Abuelos, hombre de 50, menor de 10, pagos a 5 años, plazo 18,
+// ahorro $300,000 con AG, ISE, BEF, BEI y MAC (prima $52,163). Datos ficticios.
+const CASO_E = {product: 'pab', edad: 50, genero: 1, habito: 'no_fumador', menor: 10, plan: 3, plazo: plazoId('pab', 18), ahorro: 300000, sa: 300000, seleccion: [6, 2, 11, 16, 18]};
+const NAUTILUS_E = {
+  // Prima Anual, Valor en Efectivo Proyectado, % s/Prima Básica, % s/Prima Total,
+  // Prima Básica Acumulada, Prima Anual Acumulada, Aportación Total Acumulada, Ahorro Garantizado
+  5: [[52163, 54771, 57510, 60385, 63404, ...Array(13).fill(0)],
+    [0, 0, 51114, 87402, 132339, 152250, 174617, 199714, 227850, 259362, 294628, 334060, 378121, 427314, 482204, 543411, 611628, 687605],
+    [0, 0, 33, 42, 49, 56, 65, 74, 85, 96, 109, 124, 140, 158, 179, 201, 227, 255],
+    [0, 0, 31, 39, 46, 53, 61, 69, 79, 90, 102, 116, 131, 148, 167, 189, 212, 239],
+    [48823, 100087, 153915, 210433, ...Array(14).fill(269778)],
+    [52163, 106934, 164444, 224829, ...Array(14).fill(288234)],
+    [52163, 106934, 164444, 224829, ...Array(14).fill(288233)],
+    [300000, 315000, 330750, 347288, 364652, 382884, 402029, 422130, 443237, 465398, 488668, 513102, 538757, 565695, 593979, 623678, 654862, 687605]],
+  3.5: [[52163, 53989, 55878, 57834, 59858, ...Array(13).fill(0)],
+    [0, 0, 49664, 83709, 124938, 141681, 160174, 180578, 203076, 227859, 255143, 285158, 318159, 354414, 394227, 437919, 485852, 538403],
+    [0, 0, 33, 41, 48, 54, 61, 69, 78, 87, 98, 109, 122, 135, 151, 167, 186, 206],
+    [0, 0, 31, 38, 45, 51, 57, 65, 73, 82, 91, 102, 114, 127, 141, 157, 174, 193],
+    [48823, 99355, 151655, 205786, ...Array(14).fill(261812)],
+    [52163, 106152, 162030, 219864, ...Array(14).fill(279722)],
+    [52163, 106152, 162030, 219864, ...Array(14).fill(279722)],
+    [300000, 310500, 321367, 332615, 344257, 356306, 368777, 381684, 395043, 408869, 423180, 437991, 453321, 469187, 485608, 502605, 520196, 538403]],
+};
+const COLUMNAS_E = ['Prima Anual', 'Valor en Efectivo Proyectado', '% Recuperación sobre Prima Básica', '% Recuperación sobre Prima Total',
+  'Prima Básica Acumulada', 'Prima Anual Acumulada', 'Aportación Total Acumulada', 'Ahorro Garantizado'];
+
+for (const [inflacion, esperado] of Object.entries(NAUTILUS_E)) {
+  test(`escenario con inflación ${inflacion} %: proyección Abuelos E igual a Nautilus`, () => {
+    assert.equal(quoteProfesional(CASO_E).totalAnual, 52163);
+    const t = proyeccionProfesional(CASO_E, Number(inflacion));
+    COLUMNAS_E.forEach((label, i) => assert.deepEqual(col(t, label), esperado[i], label));
+    // El valor en efectivo garantizado no cambia con el escenario.
+    assert.deepEqual(col(t, 'Valor en Efectivo'), col(proyeccionProfesional(CASO_E), 'Valor en Efectivo'));
+  });
+}
+
+test('escenario Bajo (0 %) conserva la proyección cotejada y el motor común la entrega igual', async () => {
+  const {generateNative, aniosProyeccion, plazoPago} = await import('./projection-engine.js');
+  for (const [key, b] of [['pro', CASO_A], ['pab', CASO_D]]) {
+    const input = {...b, menor: 5, habito: 'no_fumador', plazo: plazoDe(key, b.plazo)};
+    const t = proyeccionProfesional(input);
+    assert.deepEqual(proyeccionProfesional(input, 0), t, key);
+    assert.deepEqual(col(t, 'Valor en Efectivo Proyectado'), col(t, 'Valor en Efectivo'), key);
+    const anios = aniosProyeccion(key, input.plan, input.edad, input.plazo);
+    assert.equal(anios, t.rows.length, key);
+    assert.ok(plazoPago(key, input.plan, input.edad, input.plazo) <= anios, key);
+    const nativa = generateNative({input, result: quoteProfesional(input)}, 0, anios);
+    assert.deepEqual(nativa, {columns: t.columns, rows: t.rows}, key);
+  }
+});
+
+test('escenario: la protección y el ahorro crecen con la inflación mientras dura el plazo', () => {
+  const input = {...CASO_A, menor: 5, habito: 'no_fumador', plazo: plazoDe('pro', CASO_A.plazo)};
+  const t = proyeccionProfesional(input, 5);
+  const g = i => 1.05 ** i;
+  assert.deepEqual(col(t, 'Protección Contratada'), t.rows.map((_, i) => Math.round(1000000 * g(i))));
+  assert.deepEqual(col(t, 'Protección Total'), col(t, 'Protección Contratada'));
+  assert.deepEqual(col(t, 'Ahorro Garantizado'), t.rows.map((_, i) => Math.round(500000 * g(i))));
+});

@@ -38,6 +38,9 @@ import {PRODUCTS} from './data.js';
 import {PRODUCTS_CON, CUOTA_SCALE_CON} from './data-consolida.js';
 import {cuota, habitIdOf, recargoFijo} from './engine.js';
 import {consolidaReserves, consolidaDeductibles, consolidaContributions} from './consolida-reserves.js';
+import {esProfesional, proyeccionProfesional, aniosProfesional, pagosProfesional} from './profesional.js';
+import {pagosTrm} from './trasciende-menores.js';
+import {FACTORES_VEP_TRM, PRODUCT_TRM} from './data-trasciende-menores.js';
 import {normalizeSavings, projectSavings, TOPE_ART151} from './capitaliza-ahorro.js';
 import {PRODUCT_DOT} from './data-dotal.js';
 import FACTORES_VEP_DOTAL from './dotal-vg-factors.js';
@@ -54,6 +57,7 @@ const CATALOG = Object.freeze({...PRODUCTS, con: PRODUCTS_CON, dot: PRODUCT_DOT}
 // catálogo son del 2.º/3.er objetivo de ahorro).
 export const NATIVE_LABELS = Object.freeze({
   tra: Object.freeze(['Año', 'Edad', 'Prima Anual', 'Protección Contratada', 'Prima Anual Acumulada', 'Prima Básica Acumulada', 'Valor en Efectivo Proyectado', '% Recuperación sobre Prima Básica']),
+  trm: Object.freeze(['Año', 'Edad', 'Prima Anual', 'Protección Contratada', 'Prima Anual Acumulada', 'Prima Básica Acumulada', 'Valor en Efectivo Proyectado', '% Recuperación sobre Prima Básica']),
   cap: Object.freeze([
     'Año',
     'Aportación Anual',
@@ -115,6 +119,8 @@ export const NATIVE_LABELS = Object.freeze({
  * alcanzada y el resto son años exactos.
  */
 export function plazoPago(product, plan, edad, plazo) {
+  if (esProfesional(product)) return pagosProfesional(product, plan, plazo);
+  if (product === 'trm') return pagosTrm(plan);
   const meta = CATALOG[product]?.planes?.find(p => p.id === Number(plan));
   if (!meta) return null;
   // Dotal «Regulares» se paga durante todo el plazo contratado.
@@ -152,6 +158,13 @@ function plazoDotal(plazo) {
  */
 export function aniosProyeccion(product, plan, edad, plazo) {
   if (product === 'dot') return plazoDotal(plazo);
+  // Profesional proyecta el plazo del ahorro (año 1 a la entrega al menor).
+  if (esProfesional(product)) return aniosProfesional(product, plazo);
+  // Trasciende Menores: plazo «A edad 100» sobre la edad del menor.
+  if (product === 'trm') {
+    const n = 100 - Number(edad);
+    return PRODUCT_TRM.planes.some(p => p.id === Number(plan)) && Number.isSafeInteger(n) ? Math.min(200, Math.max(1, n)) : null;
+  }
   const prod = CATALOG[product];
   const meta = prod?.planes?.find(p => p.id === Number(plan));
   const plazoMeta = prod?.plazos?.find(p => p.id === Number(plazo));
@@ -301,10 +314,16 @@ export function generateNative(snapshot, inflation, years, rate10, extras = {}) 
   // 2 = No Fumador). Un valor desconocido no se cotiza ni se proyecta.
   const habito = input?.habito ?? 'no_fumador';
   if (habito !== 'no_fumador' && habito !== 'fumador') throw new Error('Hábito no reconocido. Selecciona un hábito válido.');
-  if (product !== 'tra' && product !== 'cap' && product !== 'con' && product !== 'dot') throw new Error('Genera la proyección desde una cotización de Capitaliza, Trasciende o Consolida.');
+  if (product !== 'tra' && product !== 'trm' && product !== 'cap' && product !== 'con' && product !== 'dot' && !esProfesional(product)) throw new Error('Genera la proyección desde una cotización de Dotal, Profesional, Capitaliza, Trasciende o Consolida.');
   if (!result?.ok) throw new Error('Completa una cotización válida antes de generar la proyección.');
   const n = Number(years);
   if (!Number.isSafeInteger(n) || n < 1 || n > 200) throw new Error('La proyección debe tener entre 1 y 200 filas.');
+  // Profesional y Abuelos: motor propio (profesional.js), filas = plazo del ahorro.
+  if (esProfesional(product)) {
+    const t = proyeccionProfesional(input, inflation);
+    if (n > t.rows.length) throw new Error('La proyección excede el plazo del ahorro.');
+    return {columns: t.columns, rows: t.rows.slice(0, n)};
+  }
   const edad = Number(input.edad), sa = Number(input.sa), infl = Number(inflation) / 100;
   if (!Number.isSafeInteger(edad)) throw new Error('Captura la edad del solicitante antes de generar la proyección.');
   if (!Number.isSafeInteger(sa) || sa <= 0) throw new Error('Captura la Protección antes de generar la proyección.');
@@ -342,6 +361,41 @@ export function generateNative(snapshot, inflation, years, rate10, extras = {}) 
       }));
     }
     return {columns, rows};
+  }
+
+  // ── Trasciende Menores ──────────────────────────────────────────────────
+  // Mismas columnas y reglas que Trasciende. Fallecimiento se paga durante el plazo de
+  // pago; la Muerte Accidental del Contratante además se cancela cuando el contratante
+  // cumple 99 (CoberturasEdadCancelacion). VEP con los factores de la necesidad 7.
+  if (product === 'trm') {
+    const pago = pagosTrm(input.plan);
+    if (!pago) throw new Error('No se reconoce el plazo de pago de esta cotización.');
+    const fall = result.rows?.find(r => r.id === 5);
+    if (!fall || !Number.isSafeInteger(fall.prima)) throw new Error('No está disponible la prima de la protección por fallecimiento.');
+    const contratante = Number(input.contratante);
+    const cancelaMac = PRODUCT_TRM.edadesCancelacion['18'] ?? 99;
+    const primas = result.rows.map(r => ({prima: r.prima,
+      hasta: r.id === 18 && Number.isSafeInteger(contratante) ? Math.min(pago, cancelaMac - contratante) : pago}));
+    const factores = FACTORES_VEP_TRM[`${edad}_${Number(input.genero)}_${pago}_${habitIdOf(habito)}`] ?? null;
+    const labels = factores ? NATIVE_LABELS.trm : NATIVE_LABELS.trm.filter(l => !VEP_LABELS.includes(l));
+    // Acumulados año por año, como Nautilus (Alto, año 2: 20,850 + 21,892.5 = 42,742.5 → 42,743;
+    // la suma geométrica cerrada da 42,742.4999… y redondearía hacia abajo).
+    let acumulada = 0, pagado = 0;
+    for (let i = 0; i < n; i++) {
+      const anio = i + 1, growth = (1 + infl) ** i;
+      const prima = primas.filter(p => anio <= p.hasta).reduce((t, p) => t + p.prima * growth, 0);
+      acumulada += prima;
+      if (anio <= pago) pagado += fall.prima * growth;
+      const valores = {'Año': anio, 'Edad': edad + i, 'Prima Anual': rhu(prima), 'Protección Contratada': rhu(sa * growth),
+        'Prima Anual Acumulada': rhu(acumulada), 'Prima Básica Acumulada': rhu(pagado)};
+      if (factores) {
+        const vep = rhu(factores[i] * sa * growth / 1000);
+        valores['Valor en Efectivo Proyectado'] = vep;
+        valores['% Recuperación sobre Prima Básica'] = pagado > 0 ? rhu(100 * vep / pagado) : 0;
+      }
+      rows.push(Object.fromEntries(labels.map((label, j) => [`c${j}`, String(valores[label])])));
+    }
+    return {columns: labels.map((label, i) => ({id: `c${i}`, label})), rows};
   }
 
   if (product === 'tra') {

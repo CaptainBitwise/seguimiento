@@ -89,7 +89,7 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
     return grupos;
   }
   function restaurarColumnasNautilus(){
-    layout=defaultLayout(table.columns,{tra:'trasciende',con:'consolida',cap:'capitaliza',dot:'dotal'}[product]||'all',product);
+    layout=defaultLayout(table.columns,{tra:'trasciende',trm:'trasciende',con:'consolida',cap:'capitaliza',dot:'dotal',pro:'profesional',pab:'profesional'}[product]||'all',product);
     // Con ahorro adicional capturado, la vista inicial es la que lo muestra.
     if(product==='cap'&&savings())applyPreset('adicional');
   }
@@ -151,12 +151,23 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
         proteccion:['Año','Edad','Protección Contratada','Protección Total','Prima Anual','Prima Anual Acumulada'],
         ahorro:['Año','Edad','Valor en Efectivo','Valor en Efectivo Proyectado','% Recuperación sobre Prima Total','Prima Básica Acumulada','% Recuperación sobre Prima Básica']
       },
+      pro:{
+        resumen:['Año','Edad','Prima Anual','Prima Anual Acumulada','Ahorro Garantizado','Valor en Efectivo Proyectado','% Recuperación sobre Prima Total'],
+        proteccion:['Año','Edad','Protección Contratada','Protección Total','Prima Anual','Prima Anual Acumulada'],
+        ahorro:['Año','Edad','Ahorro Garantizado','Valor en Efectivo','Valor en Efectivo Proyectado','% Recuperación sobre Prima Total','% Recuperación sobre Prima Básica']
+      },
+      pab:{
+        resumen:['Año','Edad','Prima Anual','Prima Anual Acumulada','Ahorro Garantizado','Valor en Efectivo Proyectado','% Recuperación sobre Prima Total'],
+        proteccion:['Año','Edad','Prima Anual','Prima Anual Acumulada','Prima Básica Acumulada','Ahorro Garantizado'],
+        ahorro:['Año','Edad','Ahorro Garantizado','Valor en Efectivo','Valor en Efectivo Proyectado','% Recuperación sobre Prima Total','% Recuperación sobre Prima Básica']
+      },
       con:{
         resumen:['Año','Edad','Prima Anual','Prima Total  Acumulada','Protección Total Garantizada','Protección Total Proyectada','Recuperación Garantizada'],
         proteccion:['Año','Edad','Protección Total Garantizada','Protección Total Proyectada','Recuperación Garantizada','Prima Anual','Prima Total  Acumulada'],
         ahorro:['Año','Edad','Ahorro Adicional','Recuperación Proyectada','Ahorro Adicional Proyectado','Prima Anual','Prima Total  Acumulada']
       }
     };
+    presets.trm=presets.tra;
     const names=kind==='todas'?table.columns.map(c=>c.label):presets[product]?.[kind];
     if(!names)throw new Error('Combinación no disponible para este producto.');
     const p=normalizeLayout(table.columns,layout);
@@ -201,7 +212,7 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
         return `<details class="cz-column-group" data-cp-group-details="${gi}" ${(!isMobile||expandedGroup===gi)?'open':''}><summary><span class="cz-group-legend">${e(g.nombre)}</span><span class="cz-group-count">${checked}/${g.columnas.length} activas</span></summary><div class="cz-group-content"><label class="cz-group-all"><input type="checkbox" data-cp-groupall="${gi}" ${all?'checked':''}> Seleccionar todas (${marcadas}/${opciones.length})</label><details class="cz-group-settings"><summary>Nombre del grupo</summary><label class="cz-field">Grupo<input data-cp-groupname="${gi}" maxlength="60" value="${e(g.nombre)}" list="cp-groups"></label></details>${fields}</div></details>`;
       }).join('');
       const previewRows=isMobile&&!showAllRows?table.rows.slice(0,12):table.rows;
-      target.innerHTML=`<div class="cz-columns-top"><div><span class="cz-kicker">FORMATO FLEXIBLE</span><h3>Organizador de columnas</h3><p>Ordena y elige qué se verá en el PDF.</p></div><button type="button" class="button secondary" data-cp="nautilus">${product==='cap'?'Restaurar plantilla':'Restaurar Nautilus'}</button></div>
+      target.innerHTML=`<div class="cz-columns-top"><div><span class="cz-kicker">FORMATO FLEXIBLE</span><h3>Organizador de columnas</h3><p>Ordena y elige qué se verá en el PDF.</p></div><button type="button" class="button secondary" data-cp="nautilus">Restaurar plantilla</button></div>
         <div class="cz-selection-summary" role="status"><strong>${table.rows.length} anualidades</strong><span>${visible.length} seleccionadas</span><span>${printed.length}/${PRINT_COLUMN_LIMIT} en PDF</span></div>
         ${visible.some(c=>pendientes.has(c.label))?'<p class="muted">Las columnas marcadas «Pendiente de validación» aún no tienen cifra verificada y se muestran sin importe.</p>':''}
         <div class="cz-mobile-tabs" role="tablist" aria-label="Editor móvil de columnas"><button type="button" role="tab" aria-selected="${mobileTab==='order'}" data-cp="mobile-tab" data-tab="order">Orden</button><button type="button" role="tab" aria-selected="${mobileTab==='add'}" data-cp="mobile-tab" data-tab="add">Columnas</button><button type="button" role="tab" aria-selected="${mobileTab==='preview'}" data-cp="mobile-tab" data-tab="preview">Vista previa</button></div>
@@ -264,13 +275,13 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
       const v=scenarioValues('cap',s);
       const funds=CAPITALIZA_FUNDS.map(f=>`<label class="cz-fund"><span>${e(f.name)}</span><input type="number" min="0" max="100" step="0.01" data-cp-fund="${f.id}" value="${Number(s.distribution[f.id]||0)}" aria-label="Porcentaje en ${e(f.name)}"><span class="cz-fund-unit">%</span></label>`).join('');
       const rate=(id,name,label)=>`<label class="cz-field"><span data-cp-rate-label="${id}">${label}</span><input type="number" name="${name}" min="0" max="100" step="0.01" value="${e(s.customRates?formatRate(id==='5'?s.rate5:s.rate10):formatPonderada(id==='5'?v.rate5:v.rate10))}" ${s.customRates?'':'readonly'}></label>`;
-      return `<details data-cp-scenario class="cz-scenario-popover"><summary><span aria-hidden="true">⚙</span><span class="cz-scenario-long">Escenario financiero</span><span class="cz-scenario-short">Escenario</span></summary><div class="stack"><div class="cz-mobile-sheet-title"><strong>Escenario financiero</strong><button type="button" data-cp="close-scenario" aria-label="Cerrar escenario">×</button></div><p class="muted">Define las cifras que imprime el formato de Nautilus. Conserva las primas cotizadas y actualiza la proyección cuando cambian las tasas.</p><div class="cz-grid"><label class="cz-field">Tasa de inflación anual<select name="cp-inflation-id">${CAPITALIZA_INFLATIONS.map(x=>`<option value="${x.id}" ${x.id===s.inflationId?'selected':''}>${e(x.label)}</option>`).join('')}</select></label><label class="cz-field">Esquema de pago<select name="cp-esquema">${esquemas}</select></label></div><div class="cz-grid"><label class="cz-field">Tasa histórica de 5 años<input name="cp-rate5-view" readonly tabindex="-1" value="${e(formatPonderada(v.rate5))}%"></label><label class="cz-field">Tasa histórica de 10 años<input name="cp-rate10-view" readonly tabindex="-1" value="${e(formatPonderada(v.rate10))}%"></label></div><details data-cp-strategy><summary>Editar estrategia</summary><div class="stack"><label class="cz-check"><input type="checkbox" name="cp-custom-rates" ${s.customRates?'checked':''}> Utilizar tasas personalizadas</label><div class="cz-grid">${rate('5','cp-rate5',s.customRates?'Tasa nominal a 5 años':'Tasa ponderada de la distribución · 5 años')}${rate('10','cp-rate10',s.customRates?'Tasa nominal a 10 años':'Tasa ponderada de la distribución · 10 años')}</div><p class="muted">Reparto entre los fondos. Suma actual: <strong data-cp-fund-total>${e(formatPonderada(distributionTotal(s.distribution)))}%</strong>. Debe sumar 100% para ponderar como Nautilus.</p><div class="cz-funds">${funds}</div><div class="actions"><button type="button" class="button secondary small" data-cp="fund-default">Reparto por defecto · 100% Vida Activa 2040</button></div></div></details>${savingsPanel(s)}</div></details>`;
+      return `<details data-cp-scenario class="cz-scenario-popover"><summary><span aria-hidden="true">⚙</span><span class="cz-scenario-long">Escenario financiero</span><span class="cz-scenario-short">Escenario</span></summary><div class="stack"><div class="cz-mobile-sheet-title"><strong>Escenario financiero</strong><button type="button" data-cp="close-scenario" aria-label="Cerrar escenario">×</button></div><p class="muted">Las primas cotizadas no cambian; la proyección se actualiza con las tasas.</p><div class="cz-grid"><label class="cz-field">Tasa de inflación anual<select name="cp-inflation-id">${CAPITALIZA_INFLATIONS.map(x=>`<option value="${x.id}" ${x.id===s.inflationId?'selected':''}>${e(x.label)}</option>`).join('')}</select></label><label class="cz-field">Esquema de pago<select name="cp-esquema">${esquemas}</select></label></div><div class="cz-grid"><label class="cz-field">Tasa histórica de 5 años<input name="cp-rate5-view" readonly tabindex="-1" value="${e(formatPonderada(v.rate5))}%"></label><label class="cz-field">Tasa histórica de 10 años<input name="cp-rate10-view" readonly tabindex="-1" value="${e(formatPonderada(v.rate10))}%"></label></div><details data-cp-strategy><summary>Editar estrategia</summary><div class="stack"><label class="cz-check"><input type="checkbox" name="cp-custom-rates" ${s.customRates?'checked':''}> Utilizar tasas personalizadas</label><div class="cz-grid">${rate('5','cp-rate5',s.customRates?'Tasa nominal a 5 años':'Tasa ponderada de la distribución · 5 años')}${rate('10','cp-rate10',s.customRates?'Tasa nominal a 10 años':'Tasa ponderada de la distribución · 10 años')}</div><p class="muted">Reparto entre los fondos. Suma actual: <strong data-cp-fund-total>${e(formatPonderada(distributionTotal(s.distribution)))}%</strong>. Debe sumar 100%.</p><div class="cz-funds">${funds}</div><div class="actions"><button type="button" class="button secondary small" data-cp="fund-default">Reparto por defecto · 100% Vida Activa 2040</button></div></div></details>${savingsPanel(s)}</div></details>`;
     }
     const v=scenarioValues('tra',s);
     const base=TRASCIENDE_SCENARIOS.find(x=>x.id===s.scenarioId)||TRASCIENDE_SCENARIOS[0];
     const personal=s.type==='personalizado';
     const rates=[['cp-inflation','Tasa de inflación',v.inflation],['cp-real','Tasa real',v.real],['cp-nominal','Tasa de interés nominal',v.nominal]];
-    return `<details data-cp-scenario class="cz-scenario-popover"><summary><span aria-hidden="true">⚙</span><span class="cz-scenario-long">Escenario financiero</span><span class="cz-scenario-short">Escenario</span></summary><div class="stack"><div class="cz-mobile-sheet-title"><strong>Escenario financiero</strong><button type="button" data-cp="close-scenario" aria-label="Cerrar escenario">×</button></div><p class="muted">Determina la inflación y la tasa que imprime el formato de Nautilus. No recalcula las primas.</p><fieldset class="cz-radios"><legend>Tipo de escenario</legend><label><input type="radio" name="cp-scenario-type" value="predefinido" ${personal?'':'checked'}> Predefinido</label><label><input type="radio" name="cp-scenario-type" value="personalizado" ${personal?'checked':''}> Personalizado</label></fieldset><div class="cz-grid"><label class="cz-field">Escenario financiero<select name="cp-scenario-id" ${personal?'disabled':''}>${TRASCIENDE_SCENARIOS.map(x=>`<option value="${x.id}" ${x.id===s.scenarioId?'selected':''}>${e(x.name)}</option>`).join('')}</select></label><label class="cz-field">Esquema de pago<select name="cp-esquema">${esquemas}</select></label></div><div class="cz-grid">${rates.map(([name,label,value])=>`<label class="cz-field">${label}<input type="number" name="${name}" min="0" max="100" step="0.01" value="${e(formatRate(value))}" ${personal?'':'readonly'}></label>`).join('')}</div><p class="muted" data-cp-scenario-hint>${personal?'Captura las tasas que quieres mostrar en el formato.':`Escenario «${e(base.name)}»: inflación ${e(formatRate(v.inflation))}% y tasa nominal ${e(formatRate(v.nominal))}%.`}</p></div></details>`;
+    return `<details data-cp-scenario class="cz-scenario-popover"><summary><span aria-hidden="true">⚙</span><span class="cz-scenario-long">Escenario financiero</span><span class="cz-scenario-short">Escenario</span></summary><div class="stack"><div class="cz-mobile-sheet-title"><strong>Escenario financiero</strong><button type="button" data-cp="close-scenario" aria-label="Cerrar escenario">×</button></div><p class="muted">Las primas cotizadas no cambian; la proyección se actualiza con el escenario.</p><fieldset class="cz-radios"><legend>Tipo de escenario</legend><label><input type="radio" name="cp-scenario-type" value="predefinido" ${personal?'':'checked'}> Predefinido</label><label><input type="radio" name="cp-scenario-type" value="personalizado" ${personal?'checked':''}> Personalizado</label></fieldset><div class="cz-grid"><label class="cz-field">Escenario financiero<select name="cp-scenario-id" ${personal?'disabled':''}>${TRASCIENDE_SCENARIOS.map(x=>`<option value="${x.id}" ${x.id===s.scenarioId?'selected':''}>${e(x.name)}</option>`).join('')}</select></label><label class="cz-field">Esquema de pago${product==='pro'||product==='pab'?'<input value="Regular" readonly tabindex="-1">':`<select name="cp-esquema">${esquemas}</select>`}</label></div><div class="cz-grid">${rates.map(([name,label,value])=>`<label class="cz-field">${label}<input type="number" name="${name}" min="0" max="100" step="0.01" value="${e(formatRate(value))}" ${personal?'':'readonly'}></label>`).join('')}</div><p class="muted" data-cp-scenario-hint>${personal?'Captura las tasas que quieres mostrar en el formato.':`Escenario «${e(base.name)}»: inflación ${e(formatRate(v.inflation))}% y tasa nominal ${e(formatRate(v.nominal))}%.`}</p></div></details>`;
   }
 
   // Ahorro adicional de Capitaliza, con la misma idea que el de Consolida. Como el
@@ -445,14 +456,19 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
     const banner=sales.querySelector('[data-cp-promo-info]');
     if(banner){banner.hidden=!rows.event;if(rows.event)banner.textContent=`${rows.event.title}. ${rows.event.disclaimer}`;}
   }
+  // Profesional abre con «Primas y proyección»: es lo que el agente entrega.
+  // Trasciende Menores sólo lleva el formato tradicional: la propuesta comercial es de adultos.
+  function soloTradicional(){return product==='con'||product==='pro'||product==='pab'||product==='trm';}
   function draw(){
+    const esProfesional=product==='pro'||product==='pab';
     revoke();
-    // Consolida sólo entrega el formato Nautilus: la propuesta comercial no aplica.
+    // Consolida y Profesional sólo entregan el formato tradicional: la propuesta comercial no aplica.
     if(product==='con')delivery='tradicional';
+    if(soloTradicional())delivery='tradicional';
     container.innerHTML=`<section class="card stack cz-projections">
       <div class="cz-projection-heading"><div><h2>3. Proyecciones y formatos</h2><p class="muted">Personaliza las columnas de tu documento a partir de la cotización vigente.</p></div><div class="cz-scenario-anchor">${scenarioPanel()}</div></div>
       <div data-cp-message role="status" aria-live="polite"></div>
-      ${product==='con'
+      ${soloTradicional()
         ? ''
         : `<div class="cz-delivery-selector" role="group" aria-label="Formato de entrega">
         <label class="cz-delivery-card"><input type="radio" name="cp-delivery" value="tradicional" ${delivery==='tradicional'?'checked':''}><span><strong>Formato tradicional · Nautilus</strong><small>Estudio técnico con sus secciones y proyecciones originales.</small></span></label>
@@ -462,7 +478,7 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
       <div class="cz-projection-toolbar"><div class="cz-horizon"><img src="assets/nautilus/proyeccion.png" alt="" width="30" height="30"><div><strong>Horizonte automático del plan</strong><p data-cp-horizon>Calculando vigencia…</p></div></div><button type="button" class="button" data-cp="generate">Generar proyección</button></div>
       <div data-cp-columns></div>
       <details><summary>Mis combinaciones de columnas</summary><div class="stack"><datalist id="cp-groups">${(product==='con'?['Básicas','Protección','Aportaciones y Retiros']:['Básicas','Costos y Valores del Seguro','Aportaciones y Retiros','Proyecciones']).map(g=>`<option value="${e(g)}">`).join('')}</datalist><div class="cz-grid"><label class="cz-field">Nombre de combinación<input name="cp-name" maxlength="60" placeholder="Ej. Ahorro y protección"></label><button type="button" class="button secondary" data-cp="save">Guardar combinación</button><label class="cz-field">Mis combinaciones<select name="cp-combination"></select></label><div class="actions"><button type="button" class="button secondary" data-cp="load">Aplicar</button><button type="button" class="button secondary" data-cp="delete">Eliminar</button></div></div><p class="muted">Solo se guarda la selección y el orden de las columnas en este navegador, no los datos del cliente.</p></div></details>
-      <label class="cz-field">Formato<select name="cp-format"><option value="ficha">Ficha de primas · seguro y ahorro</option><option value="proyeccion">Primas y proyección · columnas seleccionadas</option></select></label>
+      <label class="cz-field">Formato<select name="cp-format"><option value="ficha">Ficha de primas · seguro y ahorro</option><option value="proyeccion" ${esProfesional?'selected':''}>Primas y proyección · columnas seleccionadas</option></select></label>
       <div class="cz-sections" data-cp-sections role="group" aria-label="Secciones del formato"><p class="muted">Secciones del formato</p>${sectionOptions(product).map(o=>`<label class="cz-section${o.locked?' cz-section-locked':''}"><input type="checkbox" data-cp-section="${o.id}" ${o.locked||sectionState[o.id]?'checked':''} ${o.locked?'disabled':''}> ${e(o.name)}</label>`).join('')}</div>
       <button type="button" class="button" data-cp="pdf" ${offlineMode()?'disabled':''}>Generar PDF tradicional</button>
       ${product==='con'?'<p class="muted" data-cp-pdf-note></p>':''}
@@ -501,7 +517,7 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
         message(`Proyección generada hasta el límite del plan: ${table.rows.length} anualidades. Ajusta el orden y las columnas del PDF.`);
       }else if(op==='nautilus'){
         if(!table.columns.length)throw new Error('Genera una proyección para restaurar sus columnas.');
-        invalidate();restaurarColumnasNautilus();renderTable();message(product==='cap'?'Columnas y orden restaurados con la plantilla de Capitaliza.':'Columnas y grupos restaurados con la configuración de Nautilus.');
+        invalidate();restaurarColumnasNautilus();renderTable();message(`Columnas y orden restaurados con la plantilla de ${productName(product)}.`);
       }else if(op==='preset'){
         invalidate();applyPreset(button.dataset.kind);renderTable();message('Vista aplicada. Puedes personalizar las columnas y su orden.');
       }else if(op==='hide'){
@@ -587,7 +603,7 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
           nominal:Number(getQuote()?.input?.tasaNominal??((1+Number(captured.tasaReal)/100)*(1+Number(captured.inflacion)/100)-1)*100),
         }:normalizeScenario(product,scenario);
         if(product==='cap'&&!scenarioReady.customRates&&Math.abs(distributionTotal(scenarioReady.distribution)-100)>0.005)
-          throw new Error(`El reparto de la estrategia suma ${formatPonderada(distributionTotal(scenarioReady.distribution))}%. Debe sumar 100% para ponderar las tasas como Nautilus.`);
+          throw new Error(`El reparto de la estrategia suma ${formatPonderada(distributionTotal(scenarioReady.distribution))}%. Debe sumar 100%.`);
         const doc={snapshot:structuredClone(getQuote()),client:currentClient(),profile,projection:structuredClone(table),layout:structuredClone(layout),format,sections:normalizeSections(product,sectionState,format),scenario:scenarioReady};
         // La cotización pudo cambiar después de importar: el PDF nunca lleva una
         // proyección que no corresponde a los datos con los que se genera.
@@ -761,7 +777,7 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
       }else if(t.dataset.cpColumn!==undefined){invalidate();const id=t.dataset.cpColumn;layout=normalizeLayout(table.columns,layout);layout.hidden=t.checked?layout.hidden.filter(x=>x!==id):[...new Set([...layout.hidden,id])];renderTable();}
       else if(t.name==='cp-delivery'){
         delivery=t.value==='comercial'?'comercial':'tradicional';invalidate();refreshCommercialControls();
-        message(delivery==='comercial'?'Propuesta Aguilar: no se requieren proyecciones.':'Formato tradicional de Nautilus.');
+        message(delivery==='comercial'?'Propuesta Aguilar: no se requieren proyecciones.':'Formato tradicional.');
       }else if(t.name==='cp-commercial-payment'){invalidate();}
       else if(t.name==='cp-format'){
         invalidate();

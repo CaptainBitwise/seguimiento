@@ -123,7 +123,7 @@ export function consolidaFormHtml(s,productChoices){
     <fieldset class="cz-ds-pane" data-cz-step="1" tabindex="-1">
       <legend class="cz-ds-legend">¿Qué vamos a cotizar?</legend>
       <div class="cz-ds-choices">${productChoices}</div>
-      <p class="muted">Riesgo Estándar · MXN. Cada hábito cotiza con sus propias tarifas de Nautilus.</p>
+      <p class="muted">Riesgo Estándar · MXN.</p>
     </fieldset>
     ${applicantPaneHtml(s)}
     <fieldset class="cz-ds-pane" data-cz-step="3" tabindex="-1" hidden>

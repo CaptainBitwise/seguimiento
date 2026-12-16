@@ -11,6 +11,7 @@ import {paymentForms} from './payment-forms.js';
 import {plazoPago} from './projection-engine.js';
 import {CON_NATIVE_BLOCKS, consolidaPlaceholders} from './con-native-format.js';
 import {profesionalPlaceholders} from './profesional.js';
+import {menoresPlaceholders} from './trasciende-menores.js';
 
 const PROJECTION_SECTION = 44;
 const NAME_SECTION = 53;
@@ -224,6 +225,7 @@ export function buildPlaceholders(document) {
     '|APORTACIONANUALINICIAL_AO3|': '',
   };
   if (product === 'pro' || product === 'pab') return profesionalPlaceholders(document, placeholders);
+  if (product === 'trm') return menoresPlaceholders(document, placeholders);
   return product === 'con' ? consolidaPlaceholders(document, placeholders) : placeholders;
 }
 
