@@ -1,4 +1,4 @@
-// Motor de cotización para Capitaliza (17), Trasciende (7) y Consolida (14).
+// Motor de cotización para Capitaliza (17), Trasciende (7), Consolida (14) y Dotal (10).
 //
 // Toda cifra sale de los catálogos de Nautilus empaquetados en data.js,
 // data-fumador.js y data-consolida.js (v3.1.11.12). No hay valores inventados
@@ -15,6 +15,7 @@
 //   Exención Trasciende (8)  = prima plana
 //   Fallecimiento Consolida  = prima plana(cob 1) + RecargoFijo + Deducible151
 //   Deducible Art.151 (14)   = prima plana(cob 14 "Supervivencia")
+//   Dotal                    = prima plana; Fallecimiento/Supervivencia (cob 1) + RecargoFijo
 //
 // Dimensiones de búsqueda: (IdEdad, IdPlan, IdGenero, IdPlazo) con
 // IdHabito=1 (Fumador) o IdHabito=2 (No Fumador) según el perfil, e
@@ -26,6 +27,7 @@
 // redondeo binario de los flotantes.
 import {SCOPE, CUOTA_SCALE, PRODUCTS, CUOTAS} from './data.js';
 import {SCOPE_FUMADOR, CUOTAS_FUMADOR} from './data-fumador.js';
+import {PRODUCT_DOT, CUOTAS_DOT, CUOTAS_DOT_FUMADOR, CUOTAS_GENERICAS_DOT} from './data-dotal.js';
 import {SCOPE_CON, PRODUCTS_CON, CUOTAS_CON, CUOTAS_CON_FUMADOR, CUOTAS_GENERICAS_CON} from './data-consolida.js';
 
 // IdHabito verificado en Nautilus_CPL.mdb: 1 = "Fumador   ", 2 = "No Fumador"
@@ -40,6 +42,7 @@ const HABIT_SCOPES = Object.freeze({1: SCOPE_FUMADOR, 2: SCOPE});
 // Consolida (14) publica sus propios buckets por IdTipoCobertura (kt1 / kt2) más
 // el bucket genérico de CoberturasGenericas, en lugar del kt único de cap/tra.
 function tableFor(pkey, habitoId) {
+  if (pkey === 'dot') return habitoId === 1 ? CUOTAS_DOT_FUMADOR : CUOTAS_DOT;
   if (pkey !== 'con') return HABIT_TABLES[habitoId][pkey];
   return habitoId === 1 ? CUOTAS_CON_FUMADOR : CUOTAS_CON;
 }
@@ -49,9 +52,9 @@ function scopeFor(pkey, habitoId) {
 }
 
 // Catálogo unificado: cap/tra viven en data.js, con en data-consolida.js.
-const CATALOG = Object.freeze({...PRODUCTS, con: PRODUCTS_CON});
+const CATALOG = Object.freeze({...PRODUCTS, con: PRODUCTS_CON, dot: PRODUCT_DOT});
 // Fallecimiento de cada producto: la línea que carga el RecargoFijo.
-export const COB_BASICA = Object.freeze({cap: 5, tra: 5, con: 1});
+export const COB_BASICA = Object.freeze({cap: 5, tra: 5, con: 1, dot: 1});
 
 const MILL = 10_000_000n;              // 1000 * CUOTA_SCALE
 const EXEN_DIV = 10_000_000_000_000n;  // 10^13
@@ -78,7 +81,7 @@ export function keyOf(cob, edad, plan, genero, plazo) {
 function rateTable(pkey, cob, habitoId, tc = 1) {
   const kind = pkey === 'con'
     ? (cob === 3 || cob === 7 ? 'gen' : (tc === 2 ? 'kt2' : 'kt1'))
-    : (pkey === 'tra' && (cob === 3 || cob === 7) ? 'gen' : 'kt');
+    : ((pkey === 'tra' || pkey === 'dot') && (cob === 3 || cob === 7) ? 'gen' : 'kt');
   return cached(`${pkey}:${kind}:${habitoId}`, () => {
     const t = tableFor(pkey, habitoId)[kind];
     const map = new Map();
@@ -93,6 +96,8 @@ function rateTable(pkey, cob, habitoId, tc = 1) {
  *  aplica a pkey 'con', el resto de productos no tiene esa dimensión. */
 export function cuota(pkey, cob, edad, plan, genero, plazo, habitoId = 2, tc = 1) {
   const value = rateTable(pkey, cob, habitoId, tc).get(keyOf(cob, edad, plan, genero, plazo));
+  // Dotal Regulares no publica IMA/DIBA por edad: rige la fila genérica.
+  if (pkey === 'dot' && plan === 1) return value ?? CUOTAS_GENERICAS_DOT[cob] ?? null;
   return value ?? (pkey === 'con' ? CUOTAS_GENERICAS_CON[cob] ?? null : null);
 }
 
@@ -207,9 +212,9 @@ export function ageBounds(pkey, plan, plazo, genero, habitoId = 2) {
  * input: {product, edad, genero, plan, plazo, sa, ahorro, seleccion:[ids]}
  * Devuelve errores bloqueantes y el estado de cada cobertura ofrecida.
  */
-export const MIN_SUM_INSURED = Object.freeze({cap: 10000, tra: 400000, con: 400000});
+export const MIN_SUM_INSURED = Object.freeze({cap: 10000, tra: 400000, con: 400000, dot: 400000});
 const SOLO_MUJER = new Set([4, 17]);   // Cobertura Mujer y Doble Cobertura Mujer
-const PRODUCT_NAMES = Object.freeze({cap: 'Capitaliza', tra: 'Trasciende', con: 'Consolida'});
+const PRODUCT_NAMES = Object.freeze({cap: 'Capitaliza', tra: 'Trasciende', con: 'Consolida', dot: 'Dotal'});
 
 export function quote(input) {
   const errors = [];

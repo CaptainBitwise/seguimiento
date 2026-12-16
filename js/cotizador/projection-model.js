@@ -5,7 +5,7 @@ import {FORMAT_SECTIONS} from './format-sections.js';
 import {generateNative} from './projection-engine.js';
 
 export {parseTable};
-export const productName = key => key === 'cap' ? 'Capitaliza' : key === 'tra' ? 'Trasciende' : key === 'con' ? 'Consolida' : '';
+export const productName = key => key === 'cap' ? 'Capitaliza' : key === 'tra' ? 'Trasciende' : key === 'con' ? 'Consolida' : key === 'dot' ? 'Dotal' : key === 'pro' ? 'Profesional' : key === 'pab' ? 'Profesional Abuelos' : '';
 /** Nombre para documentos y listas cuando no se capturó el del asegurado. */
 export const SIN_NOMBRE = 'Apreciable';
 export const clientOrDefault = client => String(client ?? '').trim() || SIN_NOMBRE;
@@ -47,7 +47,7 @@ export const CAPITALIZA_TEMPLATE = Object.freeze([
 ]);
 export function defaultLayout(columns, kind = 'all', product = 'cap') {
   const layout = normalizeLayout(columns);
-  const samples={capitaliza:[1,6,12,26,7,17],adicionales:[1,6,12,26,7,17,4,23],trasciende:[1,2,3,14,20,8,13],consolida:[1,2,3,43,14,22,7]};
+  const samples={capitaliza:[1,6,12,26,7,17],adicionales:[1,6,12,26,7,17,4,23],trasciende:[1,2,3,14,20,8,13],consolida:[1,2,3,43,14,22,7],dotal:[1,2,3,20,14,8,15]};
   const selected=samples[kind];
   if(kind==='capitaliza'){
     const ids=CAPITALIZA_TEMPLATE.map(label=>columns.find(c=>c.label===label)?.id).filter(Boolean);

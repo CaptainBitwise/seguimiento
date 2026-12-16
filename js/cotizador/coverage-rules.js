@@ -1,4 +1,4 @@
-// Dependencias entre coberturas de Trasciende, Capitaliza y Consolida:
+// Dependencias entre coberturas de Trasciende, Capitaliza, Consolida y Dotal:
 // exclusionCoberturas() del JS de Nautilus 3.1.11.12 (jsCotizacion). Los ids que un
 // producto no ofrece no tienen efecto. ids: 2 ISE, 3 DIBA, 4 Cobertura Mujer,
 // 7 IMA, 8 BIT, 9 PAM, 10 BIT PAM, 13 ISE PAM, 15 Garantía de Ahorro, 17 Doble Mujer.

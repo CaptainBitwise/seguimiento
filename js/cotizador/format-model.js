@@ -8,7 +8,9 @@ import {COLUMN_GLOSSARY} from './projection-catalog.js';
 import {scenarioValues, formatRate, formatPonderada} from './scenario-catalog.js';
 import {printableColumns, SIN_NOMBRE} from './projection-model.js';
 import {paymentForms} from './payment-forms.js';
+import {plazoPago} from './projection-engine.js';
 import {CON_NATIVE_BLOCKS, consolidaPlaceholders} from './con-native-format.js';
+import {profesionalPlaceholders} from './profesional.js';
 
 const PROJECTION_SECTION = 44;
 const NAME_SECTION = 53;
@@ -57,6 +59,7 @@ export function buildPlaceholders(document) {
   const result = snapshot?.result || {};
   const product = input.product;
   const catalog = PRODUCTS[product] || {};
+  const dotalPago = product === 'dot' ? plazoPago('dot', input.plan, input.edad, input.plazo) : null;
   const plazo = (catalog.plazos || []).find(x => x.id === Number(input.plazo)) || {};
   const plan = (catalog.planes || []).find(x => x.id === Number(input.plan)) || {};
   const edad = Number(input.edad) || 0;
@@ -80,6 +83,7 @@ export function buildPlaceholders(document) {
     return '—';
   };
   const years = (() => {
+    if (dotalPago) return dotalPago;
     const label = String(plan.label || '');
     const term = label.match(/^(\d+)\s*a/i);
     if (term) return Number(term[1]);
@@ -152,8 +156,8 @@ export function buildPlaceholders(document) {
     '|AOTOTAL|': isCap && ahorro ? '1' : '',
     '|PROTECCION|': money(input.sa),
     '|PLAZOSELECCIONADO|': plazoSeleccionado,
-    '|PLAZOPAGOSELECCIONADO|': isCap || !plan.label ? '' : `Plazo de pago: ${termLabel(plan.label)}`,
-    '|PLAZO_REAL_SIN_PREFIJO|': termLabel(plan.label),
+    '|PLAZOPAGOSELECCIONADO|': isCap || !plan.label || (dotalPago && Number(input.plan) === 1) ? '' : `Plazo de pago: ${termLabel(plan.label)}`,
+    '|PLAZO_REAL_SIN_PREFIJO|': dotalPago ? `${dotalPago} años` : termLabel(plan.label),
     '|PERIODICIDAD|': period,
     '|PERIODICIDADPLURAL|': isCap ? (payment?.id===4?'Mensual':'Anual') : period,
     '|PRIMA|': payment && payment.id!==1 ? money(payment.prima) : aportacionAnual || (result.totalAnual != null ? money(result.totalAnual) : money(result.primaSeguro)),
@@ -219,6 +223,7 @@ export function buildPlaceholders(document) {
     '|APORTACIONANUALINICIAL_AO2|': '',
     '|APORTACIONANUALINICIAL_AO3|': '',
   };
+  if (product === 'pro' || product === 'pab') return profesionalPlaceholders(document, placeholders);
   return product === 'con' ? consolidaPlaceholders(document, placeholders) : placeholders;
 }
 

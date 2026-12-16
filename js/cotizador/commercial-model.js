@@ -62,7 +62,7 @@ export function buildTimeline(snapshot, rates) {
 }
 export function buildCommercialModel({snapshot,client,profile={},paymentFormId=1,issuedAt=new Date(),rates=null}={}) {
   const {input,result} = snapshot??{};
-  if(!result?.ok || !['cap','tra'].includes(input?.product)) throw new Error('Completa una cotización válida para generar una propuesta comercial.');
+  if(!result?.ok || !['cap','tra','dot'].includes(input?.product)) throw new Error('Completa una cotización válida para generar una propuesta comercial.');
   const catalog=PRODUCTS[input.product];
   const plan=catalog.planes.find(x=>String(x.id)===String(input.plan))?.label || '—';
   const plazo=catalog.plazos.find(x=>String(x.id)===String(input.plazo))?.label || '—';

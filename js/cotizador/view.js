@@ -1,4 +1,4 @@
-// Vista del cotizador web para Capitaliza (17), Trasciende (7) y Consolida (14).
+// Vista del cotizador web para Capitaliza (17), Trasciende (7) y Dotal (10).
 import {STANDARD_PRODUCTS as PRODUCTS, plazosDe} from './products.js';
 import {quote, ageBounds, formatMoney, MIN_SUM_INSURED, habitIdOf} from './engine.js';
 import {applicantPaneHtml, coverageTableHtml, totalsHtml, reviewHtml, fieldErr} from './quote-ui.js';
@@ -8,6 +8,9 @@ import {readOfflineAccess, saveOfflineAccess, clearOfflineAccess} from './offlin
 import {mountProjections} from './projections.js';
 import {CONSOLIDA_SCENARIOS} from './scenario-catalog.js';
 import {toggleCoverage} from './coverage-rules.js';
+import {PROFESIONAL, esProfesional, quoteProfesional, plazosDisponibles} from './profesional.js';
+import {profesionalProductCard, enfoqueHtml, profesionalApplicantHtml, profesionalParamsHtml, plazoOptionsHtml, plazoHint, recibeTexto,
+  avisoCambio, validateProfesionalStep, profesionalSummaryRows, cotejoNoteHtml, mountProfesionalPdf} from './profesional-ui.js';
 import {newConsolidaDraft, consolidaProductCard, consolidaFormHtml, consolidaCoverageHtml, consolidaReviewHtml, toggleConsolidaCoverage, normalizeConsolidaCoverages, readConsolidaDraft, applyConsolidaScenario, consolidaQuote} from './consolida-ui.js';
 
 // Consolida está habilitado: cotiza con su catálogo real y el paso 6 monta el
@@ -23,7 +26,10 @@ let formatQuery = '', formatRamo = 'all', formatFecha = 'all';
 // Asistente guiado: pasos visibles con validación cercana y navegación Anterior/Continuar.
 const STEPS = ['Producto', 'Solicitante', 'Parámetros', 'Protecciones', 'Revisar', 'Generar'];
 let step = 1;
-const form = {product: 'cap', nombre: '', genero: '', edad: '', habito: 'no_fumador', plan: '', plazo: '', sa: '', ahorro: ''};
+const form = {product: 'cap', nombre: '', genero: '', edad: '', habito: 'no_fumador', plan: '', plazo: '', sa: '', ahorro: '', menor: ''};
+// Profesional: enfoque anterior al último cambio (quién paga); el aviso se recalcula
+// con los datos vigentes para que desaparezca lo que el agente ya corrigió.
+let avisoEnfoque = '';
 let seleccion = null;   // null = usar la selección por defecto del catálogo
 // Captura propia de Consolida: no se cotiza con el modelo de precios Capitaliza.
 let conDraft = newConsolidaDraft();
@@ -33,7 +39,8 @@ export function resetCotizador() {
   owner = null;
   form.product = 'cap';
   form.habito = 'no_fumador';
-  form.nombre = form.genero = form.edad = form.plan = form.plazo = form.sa = form.ahorro = '';
+  form.nombre = form.genero = form.edad = form.plan = form.plazo = form.sa = form.ahorro = form.menor = '';
+  avisoEnfoque = '';
   seleccion = null;
   conDraft = newConsolidaDraft();
   formats = null;
@@ -63,7 +70,7 @@ export function unmountCotizador() {
 }
 
 function currentProduct() {
-  return PRODUCTS[form.product] || PRODUCTS.cap;
+  return PRODUCTS[form.product] || PROFESIONAL[form.product] || PRODUCTS.cap;
 }
 
 function readForm() {
@@ -71,6 +78,8 @@ function readForm() {
   if (!box) return;
   const data = new FormData(box);
   for (const key of Object.keys(form)) form[key] = String(data.get(key) ?? '');
+  // Profesional comparte tarjeta: el enfoque elegido (quién paga) decide la clave.
+  if (form.product === 'pro' && data.get('enfoque') === 'pab') form.product = 'pab';
   if (form.product === 'con') conDraft = readConsolidaDraft(box, conDraft);
 }
 
@@ -87,12 +96,32 @@ function syncConsolidaScenario() {
   if (real) { real.value = conDraft.tasaReal; real.readOnly = readOnly; }
 }
 
+// En Dotal el plan limita los plazos: se conserva el elegido sólo si sigue siendo válido.
 function syncPlazos() {
   const select = host?.querySelector('#cz-form select[name="plazo"]');
   if (!select) return;
+  if (esProfesional(form.product)) {
+    // El plazo depende de la forma de pago y de la edad del menor.
+    if (!plazosDeProfesional().some(p => String(p.id) === form.plazo)) form.plazo = plazoSugerido();
+    select.innerHTML = plazoOptionsHtml(form);
+    const hint = host.querySelector('#cz-pf-plazo-hint');
+    if (hint) hint.textContent = plazoHint(form);
+    return;
+  }
   const plazos = plazosDe(form.product, form.plan);
   if (!plazos.some(p => String(p.id) === form.plazo)) form.plazo = plazos.length === 1 ? String(plazos[0].id) : '';
   select.innerHTML = options(plazos, form.plazo, 'Selecciona');
+}
+
+function plazosDeProfesional() {
+  return plazosDisponibles(form.product, form.plan, form.menor);
+}
+
+// Mientras no haya plazo elegido se propone el que entrega el ahorro a los 18 años del menor.
+function plazoSugerido() {
+  const lista = plazosDeProfesional();
+  const objetivo = lista.find(z => form.menor !== '' && Number(form.menor) + z.valor === 18);
+  return objetivo ? String(objetivo.id) : '';
 }
 
 function options(items, selected, placeholder) {
@@ -103,7 +132,7 @@ function options(items, selected, placeholder) {
 function heroHtml() {
   return `<header class="cz-ds-hero">
     <div><p class="eyebrow">COTIZADOR EN LÍNEA</p><h1>Mis cotizaciones</h1>
-    <p class="muted">Capitaliza, Trasciende y Consolida · captura, revisa y descarga tus formatos.</p></div>
+    <p class="muted">Capitaliza, Trasciende, Dotal, Consolida y Profesional · captura, revisa y descarga tus formatos.</p></div>
     <button type="button" class="button cz-ds-new" data-cz-new>＋ Nueva cotización</button>
   </header>`;
 }
@@ -128,10 +157,26 @@ function choiceHtml(id, name, desc) {
 function productChoices() {
   return choiceHtml('cap', 'Capitaliza', 'Multiestrategia de ahorro y protección') +
     choiceHtml('tra', 'Trasciende', 'Protección y ahorro') +
-    consolidaProductCard(form.product === 'con', CONSOLIDA_ENABLED);
+    choiceHtml('dot', 'Dotal', 'Ahorro garantizado a plazo fijo') +
+    consolidaProductCard(form.product === 'con', CONSOLIDA_ENABLED) +
+    profesionalProductCard(form.product);
+}
+
+function profesionalForm() {
+  return `<form id="cz-form" class="card stack" novalidate>
+    <fieldset class="cz-ds-pane" data-cz-step="1" tabindex="-1">
+      <legend class="cz-ds-legend">¿Qué vamos a cotizar?</legend>
+      <div class="cz-ds-choices">${productChoices()}</div>
+      ${enfoqueHtml(form.product, avisoCambio(avisoEnfoque, form.product, form))}
+      <p class="muted">Riesgo Estándar · MXN. Cada hábito cotiza con sus propias tarifas de Nautilus.</p>
+    </fieldset>
+    ${profesionalApplicantHtml(form)}
+    ${profesionalParamsHtml(form)}
+  </form>`;
 }
 
 function generalForm() {
+  if (esProfesional(form.product)) return profesionalForm();
   const p = currentProduct();
   const withPlazo = p.plazos.length > 1;
   const minSa = MIN_SUM_INSURED[form.product];
@@ -149,7 +194,7 @@ function generalForm() {
           <select name="plan">${options(p.planes, form.plan, 'Selecciona')}</select>
           ${fieldErr('plan')}
         </label>
-        ${withPlazo ? `<label class="cz-field">Protección
+        ${withPlazo ? `<label class="cz-field">${form.product === 'dot' ? 'Plazo de protección' : 'Protección'}
           <select name="plazo">${options(plazosDe(form.product, form.plan), form.plazo, 'Selecciona')}</select>
           ${fieldErr('plazo')}
         </label>` : `<input type="hidden" name="plazo" value="24"><label class="cz-field">Plazo de protección<input value="100 años" readonly></label>`}
@@ -171,10 +216,14 @@ function generalForm() {
 }
 
 function summaryHtml(result) {
+  if (esProfesional(form.product)) {
+    return cotejoNoteHtml() + reviewHtml({product: form.product, rows: profesionalSummaryRows(form), result, plan: form.plan,
+      coverages: result.coverages.filter(row => row.seleccionada && row.disponible).map(row => row.nombre)});
+  }
   const p = currentProduct();
   const label = (list, id) => (list.find(x => String(x.id) === String(id)) || {}).label || '—';
   const rows = [
-    ['Producto', {cap: 'Capitaliza · Multiestrategia', tra: 'Trasciende · Protección y ahorro'}[form.product]],
+    ['Producto', {cap: 'Capitaliza · Multiestrategia', tra: 'Trasciende · Protección y ahorro', dot: 'Dotal · Ahorro garantizado'}[form.product]],
     ['Nombre', form.nombre.trim() || 'Apreciable'],
     ['Sexo del solicitante', form.genero === '1' ? 'Hombre' : form.genero === '2' ? 'Mujer' : '—'],
     ['Edad', form.edad ? `${form.edad} años` : '—'],
@@ -223,15 +272,18 @@ function validateStep(n) {
       if (conDraft.sa === '' || !Number.isSafeInteger(Number(conDraft.sa)) || Number(conDraft.sa) < MIN_SUM_INSURED.con)
         failures.push(['sa', `La suma asegurada mínima para Consolida es ${formatMoney(MIN_SUM_INSURED.con)} MXN.`]);
     }
+  } else if (esProfesional(form.product)) {
+    if (n === 3) refreshProfesional();
+    if (n === 2 || n === 3) failures.push(...validateProfesionalStep(n, form, snapshot?.result));
   } else if (n === 2) {
     if (!['1', '2'].includes(form.genero)) failures.push(['genero', 'Selecciona el sexo del solicitante.']);
     if (!['no_fumador', 'fumador'].includes(form.habito)) failures.push(['habito', 'Selecciona un hábito válido.']);
     const edad = Number(form.edad);
     if (form.edad === '' || !Number.isFinite(edad) || edad < 0 || edad > 99) failures.push(['edad', 'Captura una edad válida de 0 a 99 años.']);
   }
-  if (form.product !== 'con' && n === 3) {
+  if (form.product !== 'con' && !esProfesional(form.product) && n === 3) {
     if (!form.plan) failures.push(['plan', 'Selecciona el plazo de pago.']);
-    if (currentProduct().plazos.length > 1 && !form.plazo) failures.push(['plazo', 'Selecciona la protección.']);
+    if (currentProduct().plazos.length > 1 && !form.plazo) failures.push(['plazo', form.product === 'dot' ? 'Selecciona el plazo de protección.' : 'Selecciona la protección.']);
     if (form.sa === '' || !Number.isSafeInteger(Number(form.sa)) || Number(form.sa) < MIN_SUM_INSURED[form.product])
       failures.push(['sa', `La suma asegurada mínima para ${currentProduct().nombre} es ${formatMoney(MIN_SUM_INSURED[form.product])} MXN.`]);
   }
@@ -277,11 +329,12 @@ function showStep(focus = false) {
 function newQuote() {
   const filled = form.product === 'con'
     ? !!(conDraft.nombre || conDraft.apellidos || conDraft.edad || conDraft.genero || conDraft.sa)
-    : !!(form.nombre || form.genero || form.edad || form.plan || form.plazo || form.sa || form.ahorro || form.habito === 'fumador');
+    : !!(form.nombre || form.genero || form.edad || form.plan || form.plazo || form.sa || form.ahorro || form.menor || form.habito === 'fumador');
   if (filled && !confirm('¿Empezar una cotización nueva? Se descartarán los datos capturados.')) return;
   form.product = 'cap';
   form.habito = 'no_fumador';
-  form.nombre = form.genero = form.edad = form.plan = form.plazo = form.sa = form.ahorro = '';
+  form.nombre = form.genero = form.edad = form.plan = form.plazo = form.sa = form.ahorro = form.menor = '';
+  avisoEnfoque = '';
   seleccion = null;
   conDraft = newConsolidaDraft();
   step = 1;
@@ -338,6 +391,7 @@ function refresh() {
     projections?.update();
     return;
   }
+  if (esProfesional(form.product)) { refreshProfesional(); return; }
   const p = currentProduct();
   const plazo = form.plazo || (p.plazos.length === 1 ? String(p.plazos[0].id) : '');
   const input = {
@@ -371,6 +425,27 @@ function refresh() {
   projections?.update();
 }
 
+function refreshProfesional() {
+  const input = {product: form.product, genero: form.genero, habito: form.habito, edad: form.edad, menor: form.menor,
+    // sa: protección efectiva (vacía = igual al ahorro; en Abuelos la cifra impresa es el ahorro).
+    plan: form.plan, plazo: form.plazo, sa: form.product === 'pro' && form.sa !== '' ? form.sa : form.ahorro, ahorro: form.ahorro, seleccion: seleccion || undefined};
+  const result = quoteProfesional(input);
+  snapshot = {input, result};
+  const recibe = host.querySelector('#cz-pf-recibe');
+  if (recibe) recibe.textContent = recibeTexto(form);
+  const aviso = host.querySelector('.cz-pf-aviso');
+  if (aviso) aviso.textContent = avisoCambio(avisoEnfoque, form.product, form);
+  const message = host.querySelector('#cz-message');
+  if (message) message.innerHTML = step >= 4 ? errorsHtml(result) : '';
+  const table = host.querySelector('#cz-table');
+  if (table) table.innerHTML = cotejoNoteHtml() + tableHtml(result);
+  const box = host.querySelector('#cz-result');
+  if (box) box.innerHTML = totalsHtml(form.product, result, form.plan);
+  const summary = host.querySelector('#cz-summary');
+  if (summary) summary.innerHTML = summaryHtml(result);
+  projections?.update();
+}
+
 // Marco estable: el contenido principal se repinta sin perder la lista de formatos.
 function ensureFrame() {
   if (!host) return null;
@@ -386,6 +461,8 @@ function ensureFrame() {
             <option value="all" ${formatRamo === 'all' ? 'selected' : ''}>Todos</option>
             <option value="capitaliza" ${formatRamo === 'capitaliza' ? 'selected' : ''}>Capitaliza</option>
             <option value="trasciende" ${formatRamo === 'trasciende' ? 'selected' : ''}>Trasciende</option>
+            <option value="dotal" ${formatRamo === 'dotal' ? 'selected' : ''}>Dotal</option>
+            <option value="profesional" ${formatRamo === 'profesional' ? 'selected' : ''}>Profesional</option>
             <option value="consolida" ${formatRamo === 'consolida' ? 'selected' : ''}>Consolida</option>
           </select></label>
           <label class="cz-field">Fecha<select data-cz-ff aria-label="Filtrar por fecha">
@@ -570,7 +647,10 @@ function draw() {
     </div>`;
   refresh();
   showStep();
-  projections = mountProjections(host.querySelector('#cz-projections'), projectionOptions());
+  // Profesional: sólo formato tradicional de Nautilus, sin Propuesta Aguilar ni organizador de columnas.
+  projections = esProfesional(form.product)
+    ? mountProfesionalPdf(host.querySelector('#cz-projections'), projectionOptions())
+    : mountProjections(host.querySelector('#cz-projections'), projectionOptions());
 }
 
 // Opciones del organizador de columnas: mismo panel para los tres productos,
@@ -740,6 +820,17 @@ export function mountCotizador(container, state, {offline=false}={}) {
     if (target.dataset.czFr !== undefined) { formatRamo = target.value; renderFormats(); return; }
     if (target.dataset.czFf !== undefined) { formatFecha = target.value; renderFormats(); return; }
     if (!hasAccess()) return;
+    if (target.name === 'enfoque') {
+      const antes = form.product;
+      readForm();
+      avisoEnfoque = antes;
+      // Los pagos regulares no existen en Abuelos; el resto de lo capturado se conserva.
+      if (!PROFESIONAL[form.product].planes.some(x => String(x.id) === form.plan)) { form.plan = ''; form.plazo = ''; }
+      seleccion = null;
+      draw();
+      host.querySelector('input[name="enfoque"]:checked')?.focus();
+      return;
+    }
     if (target.name === 'product') {
       if (target.value === 'con' && !CONSOLIDA_ENABLED) {
         target.checked = false;
@@ -757,6 +848,7 @@ export function mountCotizador(container, state, {offline=false}={}) {
       form.plan = '';
       form.plazo = '';
       form.ahorro = '';
+      avisoEnfoque = '';
       seleccion = null;
       // Los datos del solicitante se conservan al cambiar de producto.
       conDraft = {...newConsolidaDraft(), nombre: form.nombre, genero: form.genero, edad: form.edad, habito: form.habito || 'no_fumador'};
@@ -779,7 +871,7 @@ export function mountCotizador(container, state, {offline=false}={}) {
     }
     if (target.closest('#cz-form')) {
       readForm();
-      if (target.name === 'plan') syncPlazos();
+      if (target.name === 'plan' || target.name === 'menor') syncPlazos();
       if (target.name === 'escenario' || target.name === 'escenarioModo') syncConsolidaScenario();
       refresh();
     }

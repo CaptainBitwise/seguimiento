@@ -89,7 +89,7 @@ export function mountProjections(container,{profile,owner,getQuote,getClient,get
     return grupos;
   }
   function restaurarColumnasNautilus(){
-    layout=defaultLayout(table.columns,{tra:'trasciende',con:'consolida',cap:'capitaliza'}[product]||'all',product);
+    layout=defaultLayout(table.columns,{tra:'trasciende',con:'consolida',cap:'capitaliza',dot:'dotal'}[product]||'all',product);
     // Con ahorro adicional capturado, la vista inicial es la que lo muestra.
     if(product==='cap'&&savings())applyPreset('adicional');
   }

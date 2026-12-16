@@ -1,5 +1,5 @@
 // Solo archivos públicos enumerados. Subir sw.js al final de cada versión.
-const CACHE = 'seguimiento-shell-v20261215-tres-productos';
+const CACHE = 'seguimiento-shell-v20261215-profesional-proyeccion';
 const SHELL = [
   './index.html', './offline.html', './cotizador-offline.html', './styles.css', './design-system.css', './manifest.webmanifest',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png',
@@ -15,8 +15,9 @@ const SHELL = [
   './js/h107/carta-cancelacion.js',
   './js/cotizador/offline-access.js', './js/cotizador/offline-entry.js',
   './js/cotizador/view.js', './js/cotizador/consolida-ui.js', './js/cotizador/quote-ui.js', './js/cotizador/capitaliza-ahorro.js',
-  './js/cotizador/products.js', './js/cotizador/coverage-rules.js',
-  './js/cotizador/engine.js', './js/cotizador/data.js',
+  './js/cotizador/products.js', './js/cotizador/coverage-rules.js', './js/cotizador/data-dotal.js',
+  './js/cotizador/profesional.js', './js/cotizador/profesional-ui.js', './js/cotizador/data-profesional.js', './js/cotizador/profesional-format.js',
+  './js/cotizador/dotal-vg-factors.js', './js/cotizador/dotal-format.js', './js/cotizador/engine.js', './js/cotizador/data.js',
   './js/cotizador/data-fumador.js', './js/cotizador/data-consolida.js', './js/cotizador/payment-forms.js',
   './js/cotizador/styles.css', './js/cotizador/access.js',
   './js/cotizador/projections.js', './js/cotizador/commercial-model.js',
@@ -34,7 +35,7 @@ const SHELL = [
   './assets/nautilus/title-original.png', './assets/nautilus/ticket-info-original.png',
   './assets/nautilus/benefit-gradient-original.png',
   './assets/nautilus/consolida/producto14.png',
-  './assets/nautilus/producto7.png', './assets/nautilus/producto17.png',
+  './assets/nautilus/producto7.png', './assets/nautilus/producto10.png', './assets/nautilus/producto12.png', './assets/nautilus/producto20.png', './assets/nautilus/producto17.png',
 ];
 const base = new URL('./', self.location.href);
 // Local preview must serve files as edited; production retains its update flow.

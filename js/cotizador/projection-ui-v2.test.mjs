@@ -8,7 +8,7 @@ import {validateDocument, defaultLayout, moveLayoutColumn, printableColumns} fro
 const baseTra={product:'tra',edad:27,genero:1,plan:4,plazo:24,sa:400000,seleccion:[5,8,2,7]};
 
 test('SA mínima del producto validada aun si únicamente cotiza fallecimiento',()=>{
-  assert.deepEqual(MIN_SUM_INSURED,{cap:10000,tra:400000,con:400000});
+  assert.deepEqual(MIN_SUM_INSURED,{cap:10000,tra:400000,con:400000,dot:400000});
   for(const [product,min,extra] of [['cap',10000,{ahorro:20000}],['tra',400000,{}]]){
     const base={product,edad:30,genero:1,plan:4,plazo:24,sa:min,seleccion:[5],...extra};
     assert.equal(quote(base).ok,true);

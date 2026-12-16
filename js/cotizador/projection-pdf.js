@@ -244,10 +244,11 @@ export async function buildProjectionPdf(document, library) {
     const rows = optional ? result.coverages.filter(c => !c.seleccionada && c.disponible) : result.rows;
     const values = rows.map(row => [row.nombre, (con ? row.sinSa : amparadas.has(row.id)) ? 'Amparada' : row.sa != null ? formatMoney(row.sa) : '—',
       con && row.prima == null ? '—' : formatMoney(row.prima)]);
-    if (!optional && !con) {
+    // Profesional Abuelos no lleva Seguridad en Vida ni Últimos Gastos (Nautilus 3.1.11.14).
+    if (!optional && !con && input.product !== 'pab') {
       const cap = input.product === 'cap';
       for (const [days,label] of [[265,cap?'Anticipo por Enfermedad en Fase Terminal*':'Seguridad en Vida*'],[60,cap?'Anticipo Inmediato al Fallecimiento*':'Cláusula de Últimos Gastos*']])
-        values.push([label,formatMoney(Math.round(Math.min(.3*Number(input.sa),days*123.22*30))),'Sin Costo']);
+        values.push([label,input.product==='dot'?'Amparada':formatMoney(Math.round(Math.min(.3*Number(input.sa),days*123.22*30))),'Sin Costo']);
     }
     // Mantener columnas, importes y orden del original. El pequeño respiro
     // antes y después del encabezado facilita leer las coberturas sin tocar
