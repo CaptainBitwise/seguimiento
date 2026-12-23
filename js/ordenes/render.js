@@ -2,7 +2,7 @@
 // Qué filas puede leer cada agente lo decide RLS; aquí solo se presentan.
 import {parseOt, BRANCHES} from './ot-code.js';
 
-export const STATUS = {EN_PROCESO: 'En proceso', TERMINADA: 'Terminada', CANCELADA: 'Cancelada'};
+export const STATUS = {EN_PROCESO: 'En proceso', ACTIVADA: 'Activada: falta documentación', TERMINADA: 'Terminada', CANCELADA: 'Cancelada'};
 export const FILE_TYPES = {pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
 export const MAX_BYTES = 10 * 1024 * 1024;
@@ -28,7 +28,7 @@ export function otPlate(ot) {
 
 const fold = v => String(v ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-export function filterOrders(orders, {status = 'EN_PROCESO', search = ''} = {}) {
+export function filterOrders(orders, {status = '', search = ''} = {}) {
   const term = fold(search).replace(/\s+/g, '');
   return orders.filter(o => (!status || o.status === status) &&
     (!term || [o.ot, o.folio, o.customer_name, o.policy].some(v => fold(v).replace(/\s+/g, '').includes(term))));
@@ -46,8 +46,8 @@ const NEW_BUTTON = '<button type="button" class="button" data-route="orden-new">
 
 export function homeHtml(orders, types, firstName, heading, {canQuote, guide}) {
   const count = status => orders.filter(o => o.status === status).length;
-  const metrics = [['En proceso', count('EN_PROCESO'), 'Tu equipo está trabajando'],
-    ['Sin número de OT', orders.filter(o => o.status === 'EN_PROCESO' && !o.ot).length, 'GNP aún no la asigna'],
+  const metrics = [['En proceso', count('EN_PROCESO'), 'Tu equipo está trabajando'], ['Activadas', count('ACTIVADA'), 'Falta documentación'],
+    ['Sin número de OT', orders.filter(o => ['EN_PROCESO', 'ACTIVADA'].includes(o.status) && !o.ot).length, 'GNP aún no la asigna'],
     ['Terminadas', count('TERMINADA'), 'Trámites concluidos'], ['Canceladas', count('CANCELADA'), 'Consulta el motivo']];
   return heading(`Hola, ${firstName}`, 'Aquí tienes el panorama de tus órdenes de trabajo.', NEW_BUTTON) +
     (canQuote ? '<section class="quote-band"><div><h2>Cotiza un seguro de Vida</h2><p>Arma la propuesta de tu cliente y consulta tus cotizaciones guardadas.</p></div>' +
@@ -61,7 +61,7 @@ export function homeHtml(orders, types, firstName, heading, {canQuote, guide}) {
 export function listHtml(orders, filters, types, heading, older = 0) {
   const shown = filterOrders(orders, filters);
   const count = status => orders.filter(o => !status || o.status === status).length;
-  const tabs = [['EN_PROCESO', 'En proceso'], ['TERMINADA', 'Terminadas'], ['CANCELADA', 'Canceladas'], ['', 'Todas']];
+  const tabs = [['', 'Todas'], ['EN_PROCESO', 'En proceso'], ['ACTIVADA', 'Activadas'], ['TERMINADA', 'Terminadas'], ['CANCELADA', 'Canceladas']];
   return heading('Órdenes de trabajo', 'El avance de tus trámites ante GNP, con las observaciones de tu coordinador.', NEW_BUTTON) +
     `<section class="card stack">
       <div class="ot-tabs" role="group" aria-label="Filtrar por estatus">${tabs.map(([k, l]) =>
@@ -94,7 +94,8 @@ export function pendingRequest(events) {
   const sorted = [...events].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id);
   let pending = null;
   for (const e of sorted) {
-    if (e.kind === 'documentacion_solicitada') pending = e;
+    if (e.kind === 'documentacion_solicitada' || (e.kind === 'estatus' && e.data?.to === 'ACTIVADA')) pending = e;
+    else if (e.kind === 'estatus' && e.data?.from === 'ACTIVADA') pending = null;
     else if (e.kind === 'documentacion_recibida' || (e.kind === 'documento_agregado' && e.actor_role === 'agente')) pending = null;
   }
   return pending;
@@ -102,8 +103,8 @@ export function pendingRequest(events) {
 
 function eventText(e) {
   const d = e.data || {};
+  if (e.kind === 'estatus') return [`${STATUS[d.from] || ''} → ${STATUS[d.to] || ''}`, d.policy && `Póliza emitida: ${d.policy}`, e.body].filter(Boolean).join('\n');
   if (e.body) return e.body;
-  if (e.kind === 'estatus') return `${STATUS[d.from] || ''} → ${STATUS[d.to] || ''}`;
   if (e.kind === 'ot_incorporada' || e.kind === 'ot_corregida') return d.to || '';
   if (e.kind === 'documento_agregado') return d.filename || '';
   return '';
@@ -111,7 +112,7 @@ function eventText(e) {
 
 export function detailHtml({order: o, events, files}, types, keys, heading) {
   const type = types.find(t => t.code === o.type_code)?.label || o.type_code;
-  const asked = o.status === 'EN_PROCESO' && pendingRequest(events);
+  const asked = ['EN_PROCESO', 'ACTIVADA'].includes(o.status) && pendingRequest(events);
   const facts = [['Tipo', type], ['Ramo', BRANCHES[o.branch]], ['Cliente', o.customer_name], ['Póliza', o.policy], ['Producto', o.product],
     ['Registrada', when(o.received_at)], ['OT asignada', o.ot_assigned_at && when(o.ot_assigned_at)],
     ['Terminada', o.completed_at && when(o.completed_at)], ['Cancelada', o.cancelled_at && when(o.cancelled_at)], ['Motivo de cancelación', o.cancel_reason]];
@@ -119,7 +120,7 @@ export function detailHtml({order: o, events, files}, types, keys, heading) {
     `<div class="detail-grid"><div class="stack">
       <section class="card stack">
         <div class="section-head">${otPlate(o.ot)}${statusBadge(o.status)}</div>
-        ${asked ? `<p class="ot-asked" role="note"><strong>Te piden documentación:</strong> ${esc(asked.body)}</p>` : ''}
+        ${asked ? `<p class="ot-asked" role="note"><strong>Te piden documentación:</strong> ${esc(asked.body || 'adjunta lo pendiente o escribe a tu coordinador para confirmar qué falta.')}</p>` : ''}
         <dl class="facts">${facts.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
         ${o.description ? `<p class="description">${esc(o.description)}</p>` : ''}
       </section>

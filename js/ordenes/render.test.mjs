@@ -8,7 +8,8 @@ const order = over => ({id: 'o1', folio: 'SOL-2026-000001', ot: null, status: 'E
 
 test('filtra por estatus y busca por OT o cliente sin acentos', () => {
   const list = [order({ot: '26DD8909'}), order({id: 'o2', status: 'TERMINADA', customer_name: 'Raúl Cano'})];
-  assert.equal(filterOrders(list).length, 1);
+  assert.equal(filterOrders(list).length, 2);
+  assert.equal(filterOrders(list, {status: 'EN_PROCESO'}).length, 1);
   assert.equal(filterOrders(list, {status: '', search: 'lucia'}).length, 1);
   assert.equal(filterOrders(list, {status: '', search: '26dd 8909'}).length, 1);
   assert.equal(filterOrders(list, {status: 'TERMINADA', search: 'lucia'}).length, 0);
@@ -20,6 +21,22 @@ test('la documentación pedida deja de estar pendiente cuando el agente adjunta'
   assert.equal(pendingRequest([ask]), ask);
   assert.equal(pendingRequest([own, ask]), null);
   assert.equal(pendingRequest([ask, {...own, actor_role: 'coordinador'}]), ask);
+});
+
+test('ACTIVADA pide documentación hasta que cambia el estatus o el agente adjunta', () => {
+  const active = {id: 1, kind: 'estatus', body: null, data: {from: 'EN_PROCESO', to: 'ACTIVADA'}, actor_role: 'coordinador', created_at: '2026-12-10T10:00:00Z'};
+  const back = {...active, id: 2, data: {from: 'ACTIVADA', to: 'EN_PROCESO'}, created_at: '2026-12-11T10:00:00Z'};
+  assert.equal(pendingRequest([active]), active);
+  assert.equal(pendingRequest([active, back]), null);
+  const html = detailHtml({order: order({status: 'ACTIVADA'}), events: [active], files: []}, [], {note: 'k'}, heading);
+  assert.match(html, /Te piden documentación/);
+  assert.ok(!html.includes('null'));
+});
+
+test('el cierre muestra la póliza emitida y el mensaje de coordinación', () => {
+  const done = {id: 1, kind: 'estatus', body: 'Entrega la carátula', data: {from: 'EN_PROCESO', to: 'TERMINADA', policy: 'P123'}, actor_role: 'coordinador', created_at: '2026-12-10T10:00:00Z'};
+  const html = detailHtml({order: order({status: 'TERMINADA'}), events: [done], files: []}, [], {note: 'k'}, heading);
+  assert.match(html, /Póliza emitida: P123\nEntrega la carátula/);
 });
 
 test('escapa el contenido capturado por personas', () => {

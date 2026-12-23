@@ -303,20 +303,24 @@ db.auth.onAuthStateChange((event)=>{
  if(event==='PASSWORD_RECOVERY'){state.recovery=true;setTimeout(authView,0);}
  if(event==='SIGNED_OUT'){clearOfflineAccess();resetOrdenes();resetH107();resetCotizador();state.session=null;state.profile=null;state.detail=null;state.recovery=false;setTimeout(authView,0);}
 });
-setInterval(async()=>{
+async function syncNow(){
  if(document.hidden||!state.session||pollBusy||state.recovery)return;
  pollBusy=true;
  try{
   const p=(await rows('agent_profiles',{id:state.session.user.id}))[0];
   if(p&&p.status!==state.profile?.status){if(p.status!=='activo'||p.permission==='limitada')clearOfflineAccess();state.profile=p;await route(state.route);notice('El estado de tu cuenta cambió.');return;}
   if(!p||p.status!=='activo')return;
-  if(['home','requests','ordenes'].includes(state.route)&&!document.activeElement?.closest('form'))await route(state.route,null,true);
+  // La orden abierta también se actualiza, salvo que haya un comentario o archivo sin enviar.
+  const draft=state.route==='orden'&&[...document.querySelectorAll('#content textarea,#content input[type=file]')].some(x=>x.value);
+  if(['home','requests','ordenes','orden'].includes(state.route)&&!draft&&!document.activeElement?.closest('form'))await route(state.route,null,true);
   else if(state.route==='detail'){
    const r=(await rows('followup_requests',{id:state.detail.request.id}))[0];
    if(r&&r.updated_at!==state.detail.request.updated_at)notice('Hay novedades en esta solicitud. Vuelve a abrirla desde el menú para ver la versión actualizada.');
   }
  }catch{/* Transient network failures do not clear an active form. */}finally{pollBusy=false;}
-},45000);
+}
+setInterval(syncNow,45000);
+document.addEventListener('visibilitychange',()=>{void syncNow();});
 // Cuando se interrumpe internet, ninguna sección distinta al cotizador queda
 // disponible. Se mantiene el formulario abierto sin repintarlo.
 function updateOfflineShell(){

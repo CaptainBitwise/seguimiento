@@ -4,11 +4,12 @@ import {db} from '../api.js';
 import {canUse} from '../portal-access.js';
 import {listHtml, homeHtml, newHtml, detailHtml, FILE_TYPES, MAX_BYTES} from './render.js';
 
-const state = {filters: {status: 'EN_PROCESO', search: ''}, orderId: null, types: []};
+const state = {filters: {status: '', search: ''}, orderId: null, noteKey: null, types: []};
 
 export function resetOrdenes() {
-  state.filters = {status: 'EN_PROCESO', search: ''};
+  state.filters = {status: '', search: ''};
   state.orderId = null;
+  state.noteKey = null;
   state.types = [];
 }
 
@@ -37,6 +38,8 @@ export async function ordenesHome(profile, heading, guide) {
 export async function ordenesView(name, profile, heading, id) {
   if (name === 'orden-new') return newHtml(await types(), crypto.randomUUID(), heading);
   if (name === 'orden') {
+    // La llave cambia por orden o al enviar; si cambiara en cada consulta, la pantalla se repintaría sin novedades.
+    if (!state.noteKey || (id && id !== state.orderId)) state.noteKey = crypto.randomUUID();
     state.orderId = id || state.orderId;
     const [order, events, files, catalog] = await Promise.all([
       db.from('ot_orders').select('*').eq('id', state.orderId).eq('agent_id', profile.id).maybeSingle().then(unwrap),
@@ -45,7 +48,7 @@ export async function ordenesView(name, profile, heading, id) {
       types(),
     ]);
     if (!order) throw new Error('La orden no está disponible.');
-    return detailHtml({order, events, files}, catalog, {note: crypto.randomUUID()}, heading);
+    return detailHtml({order, events, files}, catalog, {note: state.noteKey}, heading);
   }
   const [orders, catalog, older] = await Promise.all([myOrders(profile), types(), olderCount(profile)]);
   return listHtml(orders, state.filters, catalog, heading, older);
@@ -76,6 +79,7 @@ export async function ordenesSubmit(form) {
   }
   if (kind === 'note') {
     unwrap(await db.rpc('ot_add_note', {payload: {order_id: form.dataset.id, body: values.body, idempotency_key: form.dataset.key}}));
+    state.noteKey = null;
     return {route: 'orden', message: 'Comentario enviado.'};
   }
   await upload(form.dataset.id, values.file);
