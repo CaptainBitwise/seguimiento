@@ -8,14 +8,14 @@
 // Las columnas actuarias de Trasciende (Valor en Efectivo Proyectado y %
 // recuperación sobre prima básica) se calculan con la tabla de factores que se
 // extrajo del propio Nautilus. Si la serie exacta de (edad, género, término)
-// no existe o se alcanza la frontera de cancelación de una cobertura, esas
-// columnas se omiten: nunca se inventa un monto.
+// no existe, esas columnas se omiten: nunca se inventa un monto.
 //
 // Reglas verificadas (verify4.py: 6/6 fixtures, error 0 en todas las columnas):
-//   Trasciende · prima n        = round(primaBase × infl^(n−1))   sólo hasta el plazo de pago
+//   Trasciende · prima n        = round(Σ prima de cada cobertura vigente × infl^(n−1))
+//                                  vigente: n ≤ mín(plazo de pago, edad de cancelación − edad)
 //   Trasciende · protección     = round(SA × infl^(n−1))
-//   Trasciende · prima acum.    = round(primaBase × (infl^min(n,pago) − 1)/(infl − 1))
-//   Trasciende · básica acum.   = round(fallecimiento × (infl^min(n,pago) − 1)/(infl − 1))
+//   Trasciende · prima acum.    = round(suma año por año de esas primas, sin redondear)
+//   Trasciende · básica acum.   = igual, sólo con Protección por Fallecimiento
 //   Trasciende · VEP            = round(factor(n) × SA × infl^(n−1) / 1000), con los
 //                                 factores extraídos de Nautilus (trasciende-vg-factors.js)
 //   Trasciende · % recuperación = round(100 × VEP / Σ(fallecimiento, infl, min(n,pago)))
@@ -23,9 +23,12 @@
 //                                  g = (1 + tasa10) × 0.999^12
 //                                  factor(1) = 0.95 + 0.6f · factor(2) = 1 − P2(f) · factor(n≥3) = 0.98
 //   Capitaliza · premio lealtad = rhu(ahorro × f × g^n)           f = banda del plazo de pago
-//   Capitaliza · aportación     = rhu(T × infl^(n−1))             sólo hasta el pago; T = totalAnual
-//   Capitaliza · aport. acum.   = rhu(T × (infl^min(n,pago) − 1)/(infl − 1))
-//   Capitaliza · suma asegurada = rhu(SA × infl^min(n−1, 65−edad))  se congela a los 65
+//   Capitaliza · aportación     = rhu((ahorro + coberturas vigentes) × infl^k)   sólo hasta el pago
+//                                  «A edad 100»: k = min(n−1, 65−edad), todo se congela a los 65;
+//                                  «Temporal»: k = n−1. A los 65 dejan de cobrarse Exención, Invalidez
+//                                  y Cobertura Mujer; a los 70, Muerte Accidental (también la doble)
+//   Capitaliza · aport. acum.   = rhu(suma año por año, sin redondear)
+//   Capitaliza · suma asegurada = rhu(SA × infl^k)
 //   Capitaliza · protección     = rhu(SA + D)                     suma en doble precisión
 //   Capitaliza · deducible      = rhu(ahorro × infl^(n−1))        sólo hasta el pago; después,
 //                                  la aportación adicional hasta 5 UMA (Nautilus 3.1.11.14)
@@ -208,14 +211,6 @@ export function validarFilasProyeccion(product, plan, edad, plazo, requested) {
   return years;
 }
 
-// Suma de una progresión geométrica de `base` en `pasos` periodos, redondeada
-// al final. Con inflación 0 la suma es simplemente base × pasos.
-function acumulado(base, infl, pasos) {
-  if (pasos <= 0) return 0;
-  if (Math.abs(infl) < Number.EPSILON) return Math.round(base * pasos);
-  return Math.round(base * ((1 + infl) ** pasos - 1) / infl);
-}
-
 // redondearNumero(numero, decimales) de Nautilus al imprimir una cifra:
 // half-away-from-zero sobre la doble precisión en que se calcula.
 function rhu(x) {
@@ -261,19 +256,20 @@ function fila(product, values) {
 // Etiquetas actuarias de Trasciende: se emiten sólo con serie exacta.
 const VEP_LABELS = Object.freeze(['Valor en Efectivo Proyectado', '% Recuperación sobre Prima Básica']);
 
-// Frontera de cancelación de coberturas (projection-reference.mjs): si la
-// proyección la alcanza, Nautilus corta la cobertura y la regla
-// inclusiva/exclusiva no está inferida; se omiten las columnas actuarias en
-// lugar de inventar montos.
-const VEP_EXPIRACION = Object.freeze({2: 60, 8: 60, 7: 70, 3: 70, 4: 65, 17: 65, 18: 99, 5: 100});
+// Edad a la que Nautilus deja de cobrar cada cobertura. Trasciende: tabla
+// CoberturasEdadCancelacion, aplicada en proyeccionTrasciende (0x5277b0). Capitaliza no
+// tiene filas en esa tabla: las edades están en ProyeccionesCapitaliza (0x514ec5).
+const CANCELA_TRA = Object.freeze({2: 60, 8: 60, 7: 70, 3: 70, 4: 65, 17: 65, 18: 99, 5: 100});
+// Orden en que proyeccionTrasciende suma las coberturas (0x52ac4c): decide los empates en .5.
+const ORDEN_TRA = Object.freeze([2, 8, 7, 3, 4, 17, 18, 5]);
+const CANCELA_CAP = Object.freeze({2: 65, 8: 65, 4: 65, 17: 65, 7: 70, 3: 70});
 
 // Serie de factores VEP exacta para esta cotización (alcance MXN / riesgo
 // estándar / el hábito de la cotización), o null si no la hay: edad, género,
-// término de pago, hábito, frontera de cancelación y horizonte deben coincidir
-// con la tabla extraída. Cada hábito tiene su propio archivo de factores.
-function serieVep(edad, genero, plan, pago, coberturas, anios, habito = 'no_fumador') {
+// término de pago, hábito y horizonte deben coincidir con la tabla extraída.
+// Cada hábito tiene su propio archivo de factores.
+function serieVep(edad, genero, plan, pago, anios, habito = 'no_fumador') {
   if (!Number.isSafeInteger(edad) || ![1, 2].includes(genero)) return null;
-  if ((coberturas || []).some(c => VEP_EXPIRACION[c.id] && edad + pago - 1 >= VEP_EXPIRACION[c.id])) return null;
   const habitoId = habito === 'fumador' ? 1 : habito === 'no_fumador' || habito == null ? 2 : 0;
   if (!habitoId) return null;
   const termino = plan === 7 ? 65 : pago;   // «A edad 65» consulta el término 65
@@ -285,13 +281,13 @@ function serieVep(edad, genero, plan, pago, coberturas, anios, habito = 'no_fuma
 }
 
 // Objetivo de ahorro de Capitaliza a una tasa: saldo y premio de lealtad por año,
-// en doble precisión (NaN si no hay tasa).
-function objetivoCapitaliza(ahorro, inflacion, pago, n, f, tasa) {
+// en doble precisión (NaN si no hay tasa). `crece(i)` es el factor de la aportación.
+function objetivoCapitaliza(ahorro, crece, pago, n, f, tasa) {
   const g = (1 + tasa / 100) * 0.999 ** 12;        // factor con el que Nautilus infla el saldo
   let saldo = 0;
   return Array.from({length: n}, (_, i) => {
     const anio = i + 1;
-    saldo = anio <= pago ? g * (saldo + ahorro * inflacion ** i * factorInyeccion(anio, f)) : g * saldo;
+    saldo = anio <= pago ? g * (saldo + ahorro * crece(i) * factorInyeccion(anio, f)) : g * saldo;
     return {saldo, lealtad: ahorro * f * g ** anio};
   });
 }
@@ -363,21 +359,28 @@ export function generateNative(snapshot, inflation, years, rate10, extras = {}) 
     return {columns, rows};
   }
 
-  // ── Trasciende Menores ──────────────────────────────────────────────────
-  // Mismas columnas y reglas que Trasciende. Fallecimiento se paga durante el plazo de
-  // pago; la Muerte Accidental del Contratante además se cancela cuando el contratante
-  // cumple 99 (CoberturasEdadCancelacion). VEP con los factores de la necesidad 7.
-  if (product === 'trm') {
-    const pago = pagosTrm(input.plan);
+  // ── Trasciende y Trasciende Menores ─────────────────────────────────────
+  // Cada cobertura se paga hasta el menor de plazo de pago y años a su edad de
+  // cancelación. En Menores, la Muerte Accidental del Contratante se cancela cuando el
+  // contratante cumple 99 (CoberturasEdadCancelacion) y el VEP usa los factores de la necesidad 7.
+  if (product === 'tra' || product === 'trm') {
+    const menores = product === 'trm';
+    const pago = plazoPago(product, input.plan, edad);
     if (!pago) throw new Error('No se reconoce el plazo de pago de esta cotización.');
     const fall = result.rows?.find(r => r.id === 5);
     if (!fall || !Number.isSafeInteger(fall.prima)) throw new Error('No está disponible la prima de la protección por fallecimiento.');
     const contratante = Number(input.contratante);
     const cancelaMac = PRODUCT_TRM.edadesCancelacion['18'] ?? 99;
-    const primas = result.rows.map(r => ({prima: r.prima,
-      hasta: r.id === 18 && Number.isSafeInteger(contratante) ? Math.min(pago, cancelaMac - contratante) : pago}));
-    const factores = FACTORES_VEP_TRM[`${edad}_${Number(input.genero)}_${pago}_${habitIdOf(habito)}`] ?? null;
-    const labels = factores ? NATIVE_LABELS.trm : NATIVE_LABELS.trm.filter(l => !VEP_LABELS.includes(l));
+    const vence = id => !menores ? (CANCELA_TRA[id] ?? 100) - edad
+      : id === 18 && Number.isSafeInteger(contratante) ? cancelaMac - contratante : pago;
+    const primas = [...result.rows].sort((a, b) => ORDEN_TRA.indexOf(a.id) - ORDEN_TRA.indexOf(b.id))
+      .map(r => ({prima: r.prima, hasta: Math.min(pago, vence(r.id))}));
+    // Las columnas actuarias (VEP y % de recuperación) sólo se emiten cuando
+    // existe la serie exacta de factores; si no, la tabla sale sin ellas.
+    const factores = menores
+      ? FACTORES_VEP_TRM[`${edad}_${Number(input.genero)}_${pago}_${habitIdOf(habito)}`] ?? null
+      : serieVep(edad, Number(input.genero), Number(input.plan), pago, n, habito);
+    const labels = factores ? NATIVE_LABELS[product] : NATIVE_LABELS[product].filter(l => !VEP_LABELS.includes(l));
     // Acumulados año por año, como Nautilus (Alto, año 2: 20,850 + 21,892.5 = 42,742.5 → 42,743;
     // la suma geométrica cerrada da 42,742.4999… y redondearía hacia abajo).
     let acumulada = 0, pagado = 0;
@@ -396,41 +399,6 @@ export function generateNative(snapshot, inflation, years, rate10, extras = {}) 
       rows.push(Object.fromEntries(labels.map((label, j) => [`c${j}`, String(valores[label])])));
     }
     return {columns: labels.map((label, i) => ({id: `c${i}`, label})), rows};
-  }
-
-  if (product === 'tra') {
-    const pago = plazoPago('tra', input.plan, edad);
-    if (pago === null) throw new Error('No se reconoce el plazo de pago de esta cotización.');
-    const primaBase = result.totalAnual;
-    const fallecimiento = result.rows?.find(r => r.id === 5)?.prima;
-    if (!Number.isSafeInteger(primaBase) || primaBase <= 0) throw new Error('No está disponible la prima anual de la cotización.');
-    if (!Number.isSafeInteger(fallecimiento)) throw new Error('No está disponible la prima de la protección por fallecimiento.');
-    // Las columnas actuarias (VEP y % de recuperación) sólo se emiten cuando
-    // existe la serie exacta de factores; si no, la tabla sale sin ellas.
-    const factores = serieVep(edad, Number(input.genero), Number(input.plan), pago, result.rows, n, habito);
-    const labels = factores ? NATIVE_LABELS.tra : NATIVE_LABELS.tra.filter(l => !VEP_LABELS.includes(l));
-    const columnas = labels.map((label, i) => ({id: `c${i}`, label}));
-    const filas = [];
-    for (let i = 0; i < n; i++) {
-      const anio = i + 1, vigente = anio <= pago;
-      const growth = (1 + infl) ** i;
-      const valores = {
-        'Año': anio,
-        'Edad': edad + i,
-        'Prima Anual': vigente ? Math.round(primaBase * growth) : 0,
-        'Protección Contratada': Math.round(sa * growth),
-        'Prima Anual Acumulada': acumulado(primaBase, infl, Math.min(anio, pago)),
-        'Prima Básica Acumulada': acumulado(fallecimiento, infl, Math.min(anio, pago)),
-      };
-      if (factores) {
-        const vep = Math.round(factores[i] * sa * growth / 1000);
-        const pagado = geom(fallecimiento, 1 + infl, Math.min(anio, pago));
-        valores['Valor en Efectivo Proyectado'] = vep;
-        valores['% Recuperación sobre Prima Básica'] = pagado > 0 ? Math.round(100 * vep / pagado) : 0;
-      }
-      filas.push(Object.fromEntries(labels.map((label, j) => [`c${j}`, String(valores[label])])));
-    }
-    return {columns: columnas, rows: filas};
   }
 
   // ── Consolida ───────────────────────────────────────────────────────────
@@ -474,8 +442,7 @@ export function generateNative(snapshot, inflation, years, rate10, extras = {}) 
   // ── Capitaliza ───────────────────────────────────────────────────────────
   const ahorro = Number(input.ahorro);
   if (!Number.isFinite(ahorro) || ahorro < 0) throw new Error('Captura la prima anual de ahorro antes de generar la proyección.');
-  const T = Number(result.totalAnual);
-  if (!Number.isFinite(T) || T <= 0) throw new Error('No está disponible la aportación anual de la cotización.');
+  if (!(Number(result.totalAnual) > 0)) throw new Error('No está disponible la aportación anual de la cotización.');
   const pago = plazoPago('cap', input.plan, edad);
   if (pago === null) throw new Error('No se reconoce el plazo de pago de esta cotización.');
   const tasa10 = Number(rate10);
@@ -483,19 +450,25 @@ export function generateNative(snapshot, inflation, years, rate10, extras = {}) 
   const tasa5 = extras?.rate5 === undefined || extras.rate5 === null || extras.rate5 === '' ? NaN : Number(extras.rate5);
   const f = factorLealtad(pago);                   // banda del plazo de pago
   const inflacion = 1 + infl;                      // 1.04 = escenario «(4.0%)»
-  const cancelacion = Math.max(0, 65 - edad);      // la suma asegurada se congela a los 65
-  const objetivo10 = objetivoCapitaliza(ahorro, inflacion, pago, n, f, tasa10);
-  const objetivo5 = objetivoCapitaliza(ahorro, inflacion, pago, n, f, tasa5);
+  // «A edad 100»: aportación y suma asegurada se congelan a los 65. «Temporal» (25) sigue creciendo.
+  const tope65 = Number(input.plazo) === 25 ? Infinity : Math.max(0, 65 - edad);
+  const crece = i => inflacion ** Math.min(i, tope65);
+  const objetivo10 = objetivoCapitaliza(ahorro, crece, pago, n, f, tasa10);
+  const objetivo5 = objetivoCapitaliza(ahorro, crece, pago, n, f, tasa5);
   const adicional = projectSavings(normalizeSavings(extras?.savings), n, tasa5, tasa10);
   const cifra = v => Number.isFinite(v) ? rhu(v) : SIN_CIFRA;
-  let aportadoTotal = 0;                           // doble precisión, sin redondeo por paso
+  let aportado = 0, pagadoObjetivo = 0, aportadoTotal = 0;   // doble precisión, sin redondeo por paso
   for (let i = 0; i < n; i++) {
     const anio = i + 1, vigente = anio <= pago, growth = inflacion ** i;
     const extra = adicional[i], extra5 = extra.saldo5 ?? NaN;
-    const suma = sa * inflacion ** Math.min(i, cancelacion);
-    const aportacion = vigente ? T * growth : 0, aportaObjetivo = vigente ? ahorro * growth : 0;
+    const suma = sa * crece(i);
+    const coberturas = result.rows.reduce((t, r) => t + (edad + i < (CANCELA_CAP[r.id] ?? Infinity) ? r.prima : 0), 0);
+    const aportaObjetivo = vigente ? ahorro * crece(i) : 0;
+    const aportaProteccion = vigente ? coberturas * crece(i) : 0;
+    const aportacion = aportaObjetivo + aportaProteccion;
+    aportado += aportacion;
+    pagadoObjetivo += aportaObjetivo;
     aportadoTotal += aportacion + extra.aportacion;
-    const pagadoObjetivo = geom(ahorro, inflacion, Math.min(anio, pago));
     // Art. 151: la aportación adicional también deduce, hasta el tope de 5 UMA.
     // Desde Nautilus 3.1.11.14 (liberación 175) el tope sigue vigente al terminar el
     // plazo de pago: antes ProyeccionesCapitaliza lo forzaba a 0 cuando año > plazo.
@@ -505,9 +478,9 @@ export function generateNative(snapshot, inflation, years, rate10, extras = {}) 
       'Año': anio,
       'Edad': edad + i,
       'Aportación Anual': rhu(aportacion),
-      'Aportación Anual Acumulada': rhu(geom(T, inflacion, Math.min(anio, pago))),
+      'Aportación Anual Acumulada': rhu(aportado),
       'Aportación  Objetivo de Ahorro': rhu(aportaObjetivo),
-      'Aportación de Protección': rhu(aportacion - aportaObjetivo),
+      'Aportación de Protección': rhu(aportaProteccion),
       'Suma Asegurada': rhu(suma),
       'Monto deducible al Art. 151': rhu(deducible),
       'Aportaciones adicionales': rhu(extra.aportacion),
