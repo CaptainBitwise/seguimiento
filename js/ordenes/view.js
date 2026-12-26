@@ -97,6 +97,7 @@ export async function ordenesClick(button) {
   }
   // La pestaña se abre antes de pedir la URL firmada para que el navegador no la bloquee.
   const tab = window.open('', '_blank');
+  if (!tab) throw new Error('Tu navegador bloqueó la nueva pestaña. Permite ventanas emergentes para este portal y vuelve a intentarlo.');
   try {
     const {signedUrl} = unwrap(await db.storage.from('ot-documentos').createSignedUrl(button.dataset.otDownload, 60));
     if (tab) { tab.opener = null; tab.location = signedUrl; }
