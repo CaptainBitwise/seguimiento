@@ -23,3 +23,11 @@ test('La generación sigue midiendo el motivo y nombrando el archivo con pdf.js'
   assert.match(sw, /'\.\/js\/h107\/pdf\.js'/, 'el módulo validador vive en el shell');
   assert.match(sw, /const CACHE = 'seguimiento-shell-v[0-9]{8}-[a-z0-9-]+'/);
 });
+
+test('En iPhone la hoja de compartir abre directo desde el toque', () => {
+  const compartir = view.slice(view.indexOf('async function compartir()'), view.indexOf('function actualizarSugerencia()'));
+  assert.ok(!/confirm\(/.test(compartir), 'sin confirm() antes de navigator.share: Safari pierde el gesto del usuario');
+  assert.match(compartir, /s\.waRespaldo = url/, 'si falla, se ofrece un enlace de WhatsApp que el agente toca');
+  assert.match(view, /navigator\.share\(\{files: \[file\], title: texto \|\| nombre\}\)/,
+    'la descarga comparte solo el PDF, sin un .txt extra al guardar en Archivos');
+});
