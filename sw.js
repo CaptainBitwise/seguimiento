@@ -1,5 +1,5 @@
 // Solo archivos públicos enumerados. Subir sw.js al final de cada versión.
-const CACHE = 'seguimiento-shell-v20261223-ordenes-activada';
+const CACHE = 'seguimiento-shell-v20261226-ot-danos';
 const SHELL = [
   './index.html', './offline.html', './cotizador-offline.html', './styles.css', './design-system.css', './manifest.webmanifest',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png',
