@@ -16,7 +16,7 @@ const safe=v=>[...String(v??'').normalize('NFC').replace(/\s/g,' ')].map(ch=>{
 }).join('');
 
 export async function buildCommercialPdf(m,logos={},lib) {
-  const {PDFDocument,PDFString,StandardFonts,rgb} = lib || await import('https://esm.sh/pdf-lib@1.17.1');
+  const {PDFDocument,PDFString,StandardFonts,rgb} = lib || await import('../vendor/pdf-lib-1.17.1.esm.min.js');
   const pdf=await PDFDocument.create();
   pdf.setTitle(`Propuesta Aguilar - ${m.productName} - ${m.client}`);
   pdf.setAuthor(m.agent.name||'Aguilar y Asociados');

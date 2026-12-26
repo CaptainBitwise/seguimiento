@@ -1,10 +1,10 @@
 // Solo archivos públicos enumerados. Subir sw.js al final de cada versión.
-const CACHE = 'seguimiento-shell-v20261226-ot-danos';
+const CACHE = 'seguimiento-shell-v20261226-vendor-csp';
 const SHELL = [
   './index.html', './offline.html', './cotizador-offline.html', './styles.css', './design-system.css', './manifest.webmanifest',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png',
   './assets/apple-touch-icon.png', './assets/aguilar-logo.png', './assets/aguilar.ico',
-  './js/ui-scale.js', './js/app.js', './js/guide-videos.js', './js/guide-videos.css', './js/updates.js', './js/api.js', './js/config.js', './js/credentials.js',
+  './js/ui-scale.js', './js/app.js', './js/guide-videos.js', './js/guide-videos.css', './js/updates.js', './js/api.js', './js/vendor/supabase-js-2.106.1.js', './js/vendor/pdf-lib-1.17.1.esm.min.js', './js/config.js', './js/credentials.js',
   './js/domain.js', './js/portal-access.js', './js/caja.js', './js/signature.js',
   './js/ordenes/view.js', './js/ordenes/render.js', './js/ordenes/ot-code.js', './js/ordenes/styles.css',
   './js/cotizaciones/model.js', './js/cotizaciones/import-nautilus.js',

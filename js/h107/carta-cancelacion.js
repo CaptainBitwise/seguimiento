@@ -9,7 +9,7 @@ import {
   nombreCompleto, safeFileName,
 } from './pdf.js';
 
-const PDF_LIB = 'https://esm.sh/pdf-lib@1.17.1';
+const PDF_LIB = '../vendor/pdf-lib-1.17.1.esm.min.js'; // servida por el portal, sin CDN
 const MARGEN = 72;
 const ANCHO = 612 - MARGEN * 2; // Carta (letter) en puntos.
 

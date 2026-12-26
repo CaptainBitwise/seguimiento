@@ -1,6 +1,6 @@
 import {normalizePayment,validatePayment,paymentIncluded} from './payment.js';
 import {formatFecha} from './pdf.js';
-const PDF_LIB='https://esm.sh/pdf-lib@1.17.1';
+const PDF_LIB='../vendor/pdf-lib-1.17.1.esm.min.js'; // servida por el portal, sin CDN
 
 // Field names and rectangles verified against the two user-supplied originals.
 export const PAYMENT_FIELDS={
