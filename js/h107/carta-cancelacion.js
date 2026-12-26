@@ -1,20 +1,23 @@
 // Carta de cancelación que acompaña al H107. Se genera desde cero con pdf-lib
 // (sin plantilla privada) porque es una carta estándar del coordinador: reproduce
-// CANCELACION.docx con la póliza, el nombre y la fecha capturados en el wizard.
+// su formato vigente (cancelación, no autorización de nuevos cargos, devolución
+// de valores a la cuenta del cargo y anexos) con la póliza, el nombre y la fecha
+// capturados en el wizard. La carta no expresa la razón de la cancelación.
 // Textos en español neutro, igual que el documento original.
 import {
   caracteresInvalidos, describeChar, formatFecha, formatFechaLarga,
   nombreCompleto, safeFileName,
 } from './pdf.js';
 
-const PDF_LIB = 'https://esm.sh/pdf-lib@1.17.1';
+const PDF_LIB = '../vendor/pdf-lib-1.17.1.esm.min.js'; // servida por el portal, sin CDN
 const MARGEN = 72;
 const ANCHO = 612 - MARGEN * 2; // Carta (letter) en puntos.
 
 const trim = v => String(v ?? '').trim();
 
-// Orden nominal de una carta: nombres, apellido paterno, apellido materno.
-const nombreCarta = c => nombreCompleto([c?.nombres, c?.paterno, c?.materno]);
+// Orden nominal de una carta: nombres, apellido paterno, apellido materno, en
+// mayúsculas como en el formato del coordinador (WinAnsi incluye Á É Í Ó Ú Ñ Ü).
+const nombreCarta = c => nombreCompleto([c?.nombres, c?.paterno, c?.materno]).toLocaleUpperCase('es-MX');
 
 // Same filesystem sanitization as the H107 filename; only the prefix changes.
 export const cartaFileName = poliza =>
@@ -30,16 +33,14 @@ export function validarCarta(data) {
   const errores = [];
   const poliza = trim(d.poliza);
   const lugar = trim(d.cartaLugar);
-  const motivo = trim(d.cartaMotivo);
   const nombre = nombreCarta(d.contratante);
 
   if (!poliza) errores.push('Indica el número de póliza que aparece en la carta.');
   if (!formatFecha(d.fecha)) errores.push('Indica una fecha de solicitud válida para la carta.');
   if (!lugar) errores.push('Indica el lugar (ciudad) de la carta.');
-  if (!motivo) errores.push('Escribe el motivo de la cancelación que va en la carta.');
   if (!nombre) errores.push('Indica el nombre del contratante que firma la carta.');
 
-  for (const [campo, valor] of [['Lugar', lugar], ['Motivo', motivo], ['Nombre', nombre]]) {
+  for (const [campo, valor] of [['Lugar', lugar], ['Nombre', nombre]]) {
     const malos = caracteresInvalidos(valor);
     if (malos.length) {
       errores.push(`${campo} de la carta: el PDF no admite estos caracteres: ${malos.slice(0, 6).map(describeChar).join(', ')}. Usa letras del alfabeto español (á, é, í, ó, ú, ñ), números y signos comunes.`);
@@ -49,7 +50,7 @@ export function validarCarta(data) {
 }
 
 /**
- * The letter as plain paragraphs, in the exact order of CANCELACION.docx, with
+ * The letter as plain paragraphs, in the order of the coordinator's format, with
  * the wizard's data substituted. The PDF builder wraps each long paragraph; the
  * tests assert on this text directly.
  */
@@ -59,20 +60,18 @@ export function textoCarta(data) {
   const poliza = trim(d.poliza);
   const lugar = trim(d.cartaLugar);
   const fecha = formatFechaLarga(d.fecha);
-  const motivo = trim(d.cartaMotivo);
-  const motivoOracion = /[.!?]$/.test(motivo) ? motivo : `${motivo}.`;
   return [
-    'VIDA',
-    '',
     `Lugar y Fecha:   ${lugar}${fecha ? `, ${fecha}` : ''}`,
     '',
     `Número de Póliza: ${poliza}`,
     '',
     'Grupo Nacional Provincial, S.A.B.',
-    `Por medio de la presente, yo, ${nombre}, me dirijo a ustedes para solicitar de manera formal la cancelación de mi póliza número ${poliza}. El motivo de mi decisión es ${motivoOracion}`,
-    'Agradeceré que me informen si existe algún valor de rescate disponible para este período o qué opciones de recuperación tengo.',
+    `Por medio de la presente, yo, ${nombre}, solicito formalmente la cancelación de mi póliza de seguro de Vida número ${poliza}.`,
+    'Asimismo, manifiesto expresamente que NO AUTORIZO que se realicen nuevos cargos, cobros automáticos, domiciliaciones o descuentos a mis cuentas bancarias, tarjetas de débito o crédito, derivados de la póliza cuya cancelación solicito.',
+    'De igual forma, solicito que, en caso de existir valores disponibles, sean devueltos a la cuenta con la que se realizó el cargo, por lo que adjunto mi estado de cuenta.',
     'Anexo a la presente una copia de mi identificación oficial vigente para los fines administrativos y legales correspondientes.',
-    'Saludos cordiales,',
+    'Quedo en espera de su acuse de recibo y pronta resolución.',
+    'ATENTAMENTE',
     '',
     '',
     '________________________________________________',
@@ -132,10 +131,10 @@ export async function buildCarta({data} = {}) {
   const ultimo = parrafos.at(-1);
   for (const p of parrafos) {
     if (!p) { y -= 16; continue; } // espacio entre bloques
-    if (p === 'VIDA') { linea(p, {size: 12, fuente: negrita, salto: 26}); continue; }
     if (p.startsWith('_')) { y -= 40; linea(p, {salto: 20}); continue; } // firma del cliente
     if (p === 'Grupo Nacional Provincial, S.A.B.') { linea(p, {fuente: negrita, salto: 22}); continue; }
-    if (p === 'Saludos cordiales,' || p === ultimo) { linea(p, {salto: 20}); continue; }
+    if (p === 'ATENTAMENTE') { y -= 4; linea(p, {fuente: negrita, salto: 20}); continue; }
+    if (p === ultimo) { linea(p, {salto: 20}); continue; }
     parrafo(p); // líneas cortas y párrafos largos, ajustados al ancho de la página
   }
   return pdf.save();

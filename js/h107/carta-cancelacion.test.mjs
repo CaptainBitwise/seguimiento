@@ -1,4 +1,4 @@
-// The cancellation letter must reproduce the coordinator's CANCELACION.docx:
+// The cancellation letter must reproduce the coordinator's current format:
 // same paragraphs with the wizard's data substituted, validation before any
 // pdf-lib work (tests never touch the network) and the download filename.
 import test from 'node:test';
@@ -9,7 +9,7 @@ import {
 import {formatFechaLarga, splitTwoLines} from './pdf.js';
 import {H107_FIELDS, MOTIVO_MAX_CHARS} from './fields.js';
 import {
-  CARTA_LUGAR_DEFECTO, CARTA_MOTIVO_DEFECTO, MOVIMIENTOS, motivoSugerido, motivoCorto,
+  CARTA_LUGAR_DEFECTO, MOVIMIENTOS, motivoSugerido, motivoCorto,
 } from './config.js';
 
 const base = () => ({
@@ -17,7 +17,6 @@ const base = () => ({
   fecha: '2026-07-02',
   contratante: {paterno: 'Pinto', materno: 'Avendaño', nombres: 'Casto Antonio'},
   cartaLugar: CARTA_LUGAR_DEFECTO,
-  cartaMotivo: CARTA_MOTIVO_DEFECTO,
 });
 
 test('La carta reproduce el documento original con los datos capturados', () => {
@@ -25,13 +24,18 @@ test('La carta reproduce el documento original con los datos capturados', () => 
   assert.match(t, /Lugar y Fecha:\s+Tuxtla Gutiérrez, 02 de julio del 2026/);
   assert.match(t, /Número de Póliza: 00000726151400/);
   assert.match(t, /Grupo Nacional Provincial, S\.A\.B\./);
-  assert.match(t, /Por medio de la presente, yo, Casto Antonio Pinto Avendaño, me dirijo a ustedes para solicitar de manera formal la cancelación de mi póliza número 00000726151400\./);
-  assert.match(t, /El motivo de mi decisión es un ajuste en mi planeación financiera actual/);
-  assert.match(t, /valor de rescate disponible/);
+  assert.match(t, /Por medio de la presente, yo, CASTO ANTONIO PINTO AVENDAÑO, solicito formalmente la cancelación de mi póliza de seguro de Vida número 00000726151400\./);
+  assert.match(t, /NO AUTORIZO que se realicen nuevos cargos, cobros automáticos, domiciliaciones o descuentos/);
+  assert.match(t, /derivados de la póliza cuya cancelación solicito\./, 'primera persona en presente');
+  assert.match(t, /sean devueltos a la cuenta con la que se realizó el cargo, por lo que adjunto mi estado de cuenta\./);
   assert.match(t, /copia de mi identificación oficial vigente/);
-  assert.match(t, /Saludos cordiales,/);
+  assert.match(t, /Quedo en espera de su acuse de recibo y pronta resolución\./);
+  assert.match(t, /\nATENTAMENTE\n/);
+  assert.ok(!/motivo de mi decisión/i.test(t), 'la carta no expresa la razón');
+  assert.equal(textoCarta(base()).filter(p => p.includes('00000726151400')).length, 2,
+    'la misma póliza en el encabezado y en el cuerpo');
   assert.match(t, /_{10,}/, 'la línea de firma queda en blanco para el cliente');
-  assert.ok(t.trim().endsWith('Casto Antonio Pinto Avendaño'), 'el nombre impreso cierra la carta');
+  assert.ok(t.trim().endsWith('CASTO ANTONIO PINTO AVENDAÑO'), 'el nombre impreso cierra la carta');
   assert.ok(!/\[(NOMBRE|POLIZA|MOTIVO)\]/.test(t), 'sin marcadores sin sustituir');
 });
 
@@ -52,7 +56,6 @@ test('La validación de la carta nombra el dato que falta antes de tocar pdf-lib
   await assert.rejects(buildCarta({data: {...base(), poliza: ''}}), /póliza/);
   await assert.rejects(buildCarta({data: {...base(), fecha: '2026-02-30'}}), /fecha/);
   await assert.rejects(buildCarta({data: {...base(), cartaLugar: '   '}}), /lugar/);
-  await assert.rejects(buildCarta({data: {...base(), cartaMotivo: ''}}), /motivo/);
   await assert.rejects(
     buildCarta({data: {...base(), contratante: {paterno: '', materno: '', nombres: ''}}}),
     /contratante/,
@@ -60,7 +63,7 @@ test('La validación de la carta nombra el dato que falta antes de tocar pdf-lib
 });
 
 test('La carta rechaza caracteres que WinAnsi no admite nombrándolos', async () => {
-  await assert.rejects(buildCarta({data: {...base(), cartaMotivo: 'Motivo 😀'}}), /U\+1F600/);
+  await assert.rejects(buildCarta({data: {...base(), contratante: {...base().contratante, nombres: 'Ana 😀'}}}), /U\+1F600/);
   const errs = validarCarta({...base(), cartaLugar: 'Tuxtla 🚀'});
   assert.equal(errs.length, 1);
   assert.match(errs[0], /U\+1F680/);
@@ -83,7 +86,7 @@ test('Los párrafos largos se envuelven por palabras sin cortar términos', () =
 
 test('La ruta de cancelación existe en el catálogo con su motivo sugerido', () => {
   assert.ok(MOVIMIENTOS.some(m => m.id === 'cancelacion'), 'el movimiento aparece en el catálogo');
-  assert.ok(CARTA_LUGAR_DEFECTO && CARTA_MOTIVO_DEFECTO, 'la carta nace con valores por defecto');
+  assert.ok(CARTA_LUGAR_DEFECTO, 'la carta nace con lugar por defecto');
   const motivo = motivoSugerido('cancelacion');
   assert.match(motivo, /cancelación/);
   assert.ok(motivo.length <= MOTIVO_MAX_CHARS,

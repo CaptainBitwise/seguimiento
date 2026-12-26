@@ -130,7 +130,15 @@ export async function cajaAction(button){
   for(const file of files)await cajaUpload(id,file);await showCaja(id);return 'Archivos añadidos.';
  }
  if(action==='submit-draft'){await cajaApi('submit',{id});await loadCaja();await showCaja(id);return 'Solicitud enviada a revisión.';}
- if(action==='gnp-open'){const {request}=await cajaApi('get',{id});window.open(gnpPrefillUrl(request.data),'_blank');return 'Formulario de GNP abierto pre-llenado. Revisa y envía.';}
+ if(action==='gnp-open'){
+  // La pestaña se abre en el mismo toque: Safari (iPhone) bloquea window.open
+  // después de esperar al servidor. Sin opener para que GNP no controle el portal.
+  const tab=window.open('','_blank');
+  if(!tab)throw new Error('Tu navegador bloqueó la nueva pestaña. Permite ventanas emergentes para este portal y vuelve a intentarlo.');
+  try{const {request}=await cajaApi('get',{id});tab.opener=null;tab.location=gnpPrefillUrl(request.data);}
+  catch(err){tab?.close();throw err;}
+  return 'Formulario de GNP abierto pre-llenado. Revisa y envía.';
+ }
  const quickRoutes={'quick-aplicaciones':{procedure:'Aplicaciones',concept:'Pago de Prima'},'quick-sart':{procedure:'Referencia SART'},'quick-facturas':{procedure:'Recibos/Facturas'}};
  if(quickRoutes[action]){
   const form=document.getElementById('cajaForm');if(!form)return '';

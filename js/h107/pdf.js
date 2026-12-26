@@ -1,7 +1,7 @@
 // Pure, DOM-free H107 PDF module.
 // No `window`, no `document`, no canvas: it is importable by Deno for tests
-// and by the browser view. pdf-lib is loaded on demand from esm.sh so the
-// portal does not pay for it on every page view.
+// and by the browser view. pdf-lib is loaded on demand from js/vendor/ (served by
+// the portal, no CDN) so it is not paid for on every page view.
 //
 // Data contract used by validateH107() and buildH107():
 // {
@@ -20,7 +20,7 @@ import {H107_FIELDS as F, MOTIVO_LINEAS, MOTIVO_MAX_CHARS, WRITABLE_FIELDS} from
 import {PERIODICIDADES, MAX_BENEFICIARIOS} from './config.js';
 import {validatePayment} from './payment.js';
 
-const PDF_LIB_URL = 'https://esm.sh/pdf-lib@1.17.1';
+const PDF_LIB_URL = '../vendor/pdf-lib-1.17.1.esm.min.js';
 
 // WinAnsiEncoding (the encoding of the standard Helvetica used to fill the
 // form): Latin-1 plus the typographic extras of code points 0x80-0x9F.

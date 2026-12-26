@@ -1,7 +1,7 @@
 import {validateQuote,FIELDS,EMPTY_VALUE,CAPITALIZA_RATE_LABELS} from './model.js';
 export async function buildQuotePdf(input,profile,format='completo',library){
  const q=validateQuote(input,{document:true});
- const {PDFDocument,StandardFonts,rgb}=library||await import('https://esm.sh/pdf-lib@1.17.1');
+ const {PDFDocument,StandardFonts,rgb}=library||await import('../vendor/pdf-lib-1.17.1.esm.min.js');
  const doc=await PDFDocument.create();const regular=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);
  doc.setTitle(`${q.product} - ${q.client}`);doc.setAuthor('Aguilar & Asociados');doc.setSubject('Reproducción independiente de resultados proporcionados');
  const ink=rgb(.2,.2,.2),muted=rgb(.651,.651,.651),blue=rgb(0,.275,.506);let page,y;const left=42,width=511,bottom=55;

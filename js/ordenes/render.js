@@ -10,7 +10,7 @@ export const MAX_BYTES = 10 * 1024 * 1024;
 const EVENT = {solicitud_registrada: 'Solicitud registrada', agente_asignado: 'Agente asignado', agente_vinculado: 'Vinculada a tu cuenta',
   ot_incorporada: 'Número de OT asignado', ot_corregida: 'Número de OT corregido', estatus: 'Estatus actualizado', comentario: 'Comentario',
   documentacion_solicitada: 'Documentación solicitada', documentacion_recibida: 'Documentación recibida', documento_agregado: 'Documento agregado',
-  datos_actualizados: 'Datos actualizados', importada: 'Registrada desde el reporte de GNP'};
+  datos_actualizados: 'Datos actualizados', importada: 'Registrada desde el reporte de GNP', cotizada: 'GNP ya cotizó', observacion_gnp: 'Observación de GNP'};
 const WHO = {coordinador: 'Coordinación', agente: 'Tú', sistema: 'Sistema'};
 
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -23,7 +23,7 @@ export const statusBadge = status => `<span class="badge ot-badge ot-badge--${es
 export function otPlate(ot) {
   const p = parseOt(ot);
   if (!p) return '<span class="ot-code ot-code--empty">OT pendiente</span>';
-  return `<span class="ot-code" aria-label="OT ${esc(p.code)}"><b>${p.code.slice(0, 2)}</b><b>${p.code[2]}</b>${p.day ? `<b>${p.code.slice(3, 5)}</b>` : ''}<b>${p.branch}</b><b>${p.seq}</b></span>`;
+  return `<span class="ot-code" aria-label="OT ${esc(p.code)}"><b>${p.code.slice(0, 2)}</b><b>${p.monthCode}</b>${p.day ? `<b>${p.code.slice(2 + p.monthCode.length, 4 + p.monthCode.length)}</b>` : ''}<b>${p.branch}</b><b>${p.seq}</b></span>`;
 }
 
 const fold = v => String(v ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

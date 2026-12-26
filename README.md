@@ -33,9 +33,9 @@ Para el traspaso, el formulario admite de 1 a 8 pólizas con ramo y asegurado, u
 
 ## Configuración y publicación
 
-`js/config.js` contiene URL y clave **anon pública**, protegida por Auth y RLS. Nunca poner `service_role`, una clave secreta o un token CLI en el frontend. SDK Supabase fijado a 2.106.1, cargado desde esm.sh. Fuentes de Google; tipografía del sistema como alternativa.
+`js/config.js` contiene URL y clave **anon pública**, protegida por Auth y RLS. Nunca poner `service_role`, una clave secreta o un token CLI en el frontend. SDK Supabase 2.106.1 y pdf-lib 1.17.1 se sirven desde `js/vendor/` (ver su README): la CSP solo permite scripts del propio portal. Fuentes de Google; tipografía del sistema como alternativa.
 
-Publicar exclusivamente el contenido de esta carpeta como raíz HTTPS de `seguimiento.aguilar-asociados.com`. No subir backend, paquete original, `.implementation`, archivos de entorno ni PDF de clientes. `.htaccess` incorpora cabeceras para Apache; replicarlas en otro servidor. No hacen falta reglas SPA: la entrada es `index.html`.
+Publicar exclusivamente el contenido de esta carpeta como raíz HTTPS de `seguimiento.aguilar-asociados.com`. No subir backend, paquete original, `.implementation`, archivos de entorno ni PDF de clientes. `.htaccess` incorpora cabeceras para Apache; replicarlas en otro servidor. El hosting reemplaza la cabecera CSP en los HTML, por eso `index.html` y las páginas sin conexión repiten la misma política en `<meta http-equiv>` (una prueba verifica que coincidan). No hacen falta reglas SPA: la entrada es `index.html`.
 
 El sitio no se ha publicado al hosting por esta implementación. Ver [guía de despliegue](../aguilar-backend-supabase/FOLLOWUP_DEPLOYMENT.md) e [informe](../IMPLEMENTATION_REPORT.md).
 

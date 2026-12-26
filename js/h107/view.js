@@ -12,11 +12,12 @@ import {
  SUBTITULO, PASOS, FRECUENCIAS, MOVIMIENTOS, NOTAS_MOVIMIENTO, OTROS_TIPOS,
  OTRO_MOVIMIENTO_EJEMPLOS, OTRO_MOVIMIENTO_NOTA_ISE,
  PARENTESCO, MAX_BENEFICIARIOS, PARENTESCO_AVISO, NOTA_BENEFICIARIOS,
- ADVERTENCIA_MENORES, MOTIVO_CORREGIR_NOMBRE, motivoSugerido, motivoCorto,
+ ADVERTENCIA_MENORES, motivoSugerido, motivoCorto,
  mensajeWhatsApp, waUrl, GUIA_TITULO, GUIA_DESC, PASOS_FIRMA,
  AVISO_ENVIO, AVISO_FIRMA_PORTAL,
  COMPARTIR_TITULO, COMPARTIR_DESC,
- CARTA_LUGAR_DEFECTO, CARTA_MOTIVO_DEFECTO,
+ CARTA_LUGAR_DEFECTO, CARTA_RESUMEN,
+ RAZONES_CANCELACION, RAZON_CANCELACION_DEFECTO, razonCancelacion,
 } from './config.js';
 import {MOTIVO_LINEAS, MOTIVO_MAX_CHARS} from './fields.js';
 import {
@@ -63,7 +64,7 @@ function nuevo() {
   motivo: '',
   motivoEditado: false,
   cartaLugar: CARTA_LUGAR_DEFECTO,
-  cartaMotivo: CARTA_MOTIVO_DEFECTO,
+  cartaRazon: RAZON_CANCELACION_DEFECTO,
   agente: {clave: '', zona: '', nombre: ''},
   errores: [],
   avisos: [],
@@ -79,6 +80,7 @@ function nuevo() {
   archivo: null,
   archivoError: '',
   avisoCompartir: '',
+  waRespaldo: '',
  };
 }
 
@@ -106,7 +108,7 @@ function datos() {
   domiciliacion: {...s.domiciliacion},
   motivo: s.motivo,
   cartaLugar: s.cartaLugar,
-  cartaMotivo: s.cartaMotivo,
+  cartaRazon: s.cartaRazon,
   beneficiarios: s.beneficiarios.map(b => ({...b})),
   agente: {...s.agente},
   otro: {tipo: s.otroTipo, nombreCorregido: s.nombreCorregido},
@@ -134,20 +136,28 @@ function datosParaEntrar(paso) {
 }
 
 function validarEntrada(paso) {
- return validateH107(datosParaEntrar(paso), {measure});
+ const check = validateH107(datosParaEntrar(paso), {measure});
+ // The cancellation letter is captured in step 2: check it before moving on
+ // instead of discovering a missing reason when the PDFs are generated.
+ if (paso >= 3 && s.movement === 'cancelacion') {
+  const carta = validarCarta(datos());
+  if (carta.length) return {...check, ok: false, errors: [...check.errors, ...carta]};
+ }
+ return check;
 }
 
+// The richest suggested motive that still fits the two real lines of page 4,
+// counting the payment-form note that withPaymentAttachment() appends.
 function sugerencia() {
- if (s.movement === 'periodicidad') {
-  return motivoSugerido('periodicidad', {periodicidad: s.periodicidad, otraPeriodicidad: s.otraPeriodicidad});
- }
- if (s.movement === 'otro') {
-  if (s.otroTipo === 'corregir_nombre') return MOTIVO_CORREGIR_NOMBRE;
-  const detalle = s.otroTexto.trim();
-  const base = motivoSugerido('otro');
-  return detalle ? base + detalle : base;
- }
- return motivoSugerido(s.movement);
+ return motivoSugerido(s.movement, {
+  periodicidad: s.periodicidad,
+  otraPeriodicidad: s.otraPeriodicidad,
+  beneficiarios: s.beneficiarios.length,
+  otroTipo: s.otroTipo,
+  otroTexto: s.otroTexto,
+  nombreCorregido: s.nombreCorregido,
+  razonCancelacion: s.cartaRazon,
+ }, t => splitTwoLines(withPaymentAttachment(t, s), measure, MOTIVO_LINEAS).ok);
 }
 
 function totalBeneficiarios() {
@@ -197,6 +207,7 @@ function invalidarPdf() {
  s.cartaUrl = null;
  s.generando = false;
  s.errorGeneracion = '';
+ s.waRespaldo = ''; // El mensaje de respaldo lleva la póliza: no sobrevive a un cambio de datos.
 }
 
 function render() {
@@ -406,12 +417,15 @@ function panelOtro() {
 
 function panelCancelacion() {
  return `<div class="stack h107-reveal">
+  <fieldset class="h107-grupo">
+   <legend>¿Por qué cancela tu cliente?</legend>
+   <div class="h107-chips h107-chips-wrap">${RAZONES_CANCELACION.map(r => chip('razon-cancelacion', r.id, r.etiqueta, s.cartaRazon === r.id)).join('')}</div>
+   <p class="muted h107-nota">La razón se usa en el motivo del H107; la carta no la menciona.</p>
+  </fieldset>
   <div class="form-grid">
    ${campo('cartaLugar', 'Lugar de la carta', s.cartaLugar, 'data-model="cartaLugar" maxlength="80" autocomplete="off"')}
   </div>
-  <label class="field">Motivo de la cancelación (se escribe en la carta)
-   <textarea data-model="cartaMotivo" maxlength="300" rows="3" placeholder="Ej.: un ajuste en mi planeación financiera actual…">${e(s.cartaMotivo)}</textarea>
-  </label>
+  <p class="callout">${e(CARTA_RESUMEN)}</p>
   <div class="callout">${e(NOTAS_MOVIMIENTO.cancelacion)}</div>
  </div>`;
 }
@@ -524,8 +538,8 @@ function guiaFirma() {
    <p>La cancelación no necesita firma digital del H107: solo se descargan los documentos. La carta es la que firma tu cliente.</p>
    <ol>
     <li>Descarga el H107 y la carta de cancelación.</li>
-    <li>Pide a tu cliente que firme la carta de cancelación.</li>
-    <li>Envía el H107 junto con la carta firmada a tu coordinador.</li>
+    <li>Pide a tu cliente que revise y firme la carta, y que te comparta los dos anexos que la carta menciona: su identificación oficial vigente y el estado de cuenta de la cuenta donde se hacía el cargo.</li>
+    <li>Envía el H107, la carta firmada, la identificación y el estado de cuenta a tu coordinador.</li>
    </ol>
    <p class="h107-aviso"><strong>Aviso:</strong> ${e(AVISO_ENVIO)}</p>
    <p class="h107-aviso">${e(AVISO_FIRMA_PORTAL)}</p>
@@ -557,9 +571,12 @@ function tarjetaCompartir() {
     <input type="file" accept="application/pdf,.pdf" data-h107-archivo aria-label="${cancelacion ? 'Seleccionar carta de cancelación firmada en PDF' : 'Seleccionar H107 firmado en PDF'}">
    </label>
   </div>
-  ${hayArchivo ? `<p class="muted h107-nota">Archivo listo: ${e(s.archivo.name)}</p>` : `<p class="muted h107-nota">Selecciona el PDF firmado por tu cliente solo si tu navegador permite compartirlo; en caso contrario se abrirá WhatsApp con el mensaje y deberás adjuntarlo manualmente.</p>`}
+  ${hayArchivo ? `<p class="muted h107-nota">Archivo listo: ${e(s.archivo.name)}${cancelacion && s.pdf ? ' · se comparte junto con el H107 generado.' : ''}</p>` : `<p class="muted h107-nota">${cancelacion
+   ? 'Selecciona la carta firmada por tu cliente: el H107 generado se adjunta solo. Si tu navegador no permite compartir archivos, se abrirá WhatsApp con el mensaje y deberás adjuntar los dos documentos manualmente.'
+   : 'Selecciona el PDF firmado por tu cliente solo si tu navegador permite compartirlo; en caso contrario se abrirá WhatsApp con el mensaje y deberás adjuntarlo manualmente.'}</p>`}
   ${s.archivoError ? `<div class="h107-errores" role="alert"><ul><li>${e(s.archivoError)}</li></ul></div>` : ''}
   ${s.avisoCompartir ? `<div class="callout" role="status">${e(s.avisoCompartir)}</div>` : ''}
+  ${s.waRespaldo ? `<div class="actions"><a class="button secondary" href="${e(s.waRespaldo)}" target="_blank" rel="noopener">Abrir WhatsApp</a></div>` : ''}
  </section>`;
 }
 
@@ -703,7 +720,9 @@ async function entregar(bytes, url, nombre, texto) {
   const file = new File([bytes], nombre, {type: 'application/pdf'});
   if (navigator.canShare({files: [file]})) {
    try {
-    await navigator.share({files: [file], title: nombre, text: texto});
+    // Solo el archivo: con texto, «Guardar en Archivos» de iOS puede crear
+    // además un .txt junto al PDF. El texto queda como título de la hoja.
+    await navigator.share({files: [file], title: texto || nombre});
     return;
    } catch (err) {
     if (err?.name === 'AbortError') return; // El agente canceló desde la hoja.
@@ -735,29 +754,45 @@ async function descargarCarta() {
 }
 
 function textoWhatsApp() {
- return mensajeWhatsApp({poliza: s.poliza.trim(), motivo: motivoCorto(datos())});
+ return mensajeWhatsApp({poliza: s.poliza.trim(), motivo: motivoCorto(datos()), cancelacion: s.movement === 'cancelacion'});
 }
 
+// In a cancellation the agent selects the letter signed by the client; the H107
+// generated here travels with it so both documents arrive together.
+function archivosCompartir() {
+ const arch = s.archivo;
+ if (!arch) return [];
+ if (s.movement !== 'cancelacion' || !s.pdf || typeof File !== 'function') return [arch];
+ return [new File([s.pdf], safeFileName(s.poliza), {type: 'application/pdf'}), arch];
+}
+
+// The share sheet must open straight from the tap: Safari on iOS only allows
+// navigator.share() right after a user gesture, so no confirm() goes first
+// (the sheet itself can be cancelled). If sharing fails, a WhatsApp link the
+// agent taps directly is offered, since window.open after an await is blocked.
 async function compartir() {
  const texto = textoWhatsApp();
  const url = waUrl(texto);
  const arch = s.archivo;
- if (arch && navigator.share && navigator.canShare && navigator.canShare({files: [arch]})) {
-  const ok = confirm('Se abrirá el selector de compartir de tu dispositivo con el H107 firmado y el mensaje para tu coordinador. ¿Continuar?');
-  if (!ok) return;
+ const cancelacion = s.movement === 'cancelacion';
+ const archivos = archivosCompartir();
+ s.waRespaldo = '';
+ if (arch && navigator.share && navigator.canShare && navigator.canShare({files: archivos})) {
   try {
-   await navigator.share({files: [arch], text: texto, title: 'H107 firmado'});
+   await navigator.share({files: archivos, text: texto, title: cancelacion ? 'Cancelación de póliza' : 'H107 firmado'});
    aviso('Se abrió el selector de compartir de tu dispositivo. Confirma el envío en la aplicación que elijas.');
   } catch (err) {
-   if (err?.name !== 'AbortError') aviso('No fue posible compartir el archivo desde el navegador: se abrirá WhatsApp con el mensaje y podrás adjuntar el PDF manualmente.');
-   else aviso('No se compartió el archivo. Puedes usar el botón de nuevo cuando quieras.');
+   if (err?.name === 'AbortError') {aviso('No se compartió el archivo. Puedes usar el botón de nuevo cuando quieras.'); return;}
+   s.waRespaldo = url;
+   aviso(`No fue posible adjuntar los archivos desde el navegador. Toca «Abrir WhatsApp» y adjunta ${cancelacion ? 'el H107 y la carta firmada' : 'el H107 firmado'} manualmente.`);
   }
   return;
  }
  window.open(url, '_blank', 'noopener');
+ const documentos = cancelacion ? 'el H107 y la carta firmada' : 'el H107 firmado';
  aviso(arch
-  ? 'Tu navegador no permite adjuntar el archivo automáticamente: se abrió WhatsApp con el mensaje y deberás adjuntar el H107 firmado en la conversación.'
-  : 'Se abrió WhatsApp con el mensaje para tu coordinador. Adjunta el H107 firmado manualmente cuando tu cliente lo haya firmado.');
+  ? `Tu navegador no permite adjuntar archivos automáticamente: se abrió WhatsApp con el mensaje y deberás adjuntar ${documentos} en la conversación.`
+  : `Se abrió WhatsApp con el mensaje para tu coordinador. Adjunta ${documentos} manualmente cuando tu cliente haya firmado.`);
 }
 
 function actualizarSugerencia() {
@@ -828,10 +863,17 @@ function onClick(ev) {
   invalidarPdf();
   render();
  }
- else if (accion === 'ben-add') {s.beneficiarios.push(nuevoBeneficiario()); invalidarPdf(); render();}
+ else if (accion === 'ben-add') {s.beneficiarios.push(nuevoBeneficiario()); if (!s.motivoEditado) s.motivo = sugerencia(); invalidarPdf(); render();}
  else if (accion === 'ben-del') {
   const i = Number(b.dataset.i);
   if (s.beneficiarios.length > 1) s.beneficiarios.splice(i, 1);
+  if (!s.motivoEditado) s.motivo = sugerencia();
+  invalidarPdf();
+  render();
+ }
+ else if (accion === 'razon-cancelacion') {
+  s.cartaRazon = razonCancelacion(valor).id;
+  if (!s.motivoEditado) s.motivo = sugerencia();
   invalidarPdf();
   render();
  }
@@ -893,7 +935,7 @@ function onModel(ev) {
   actualizarMotivo();
   return;
  }
- if (path === 'otraPeriodicidad' || path === 'otroTexto') {
+ if (path === 'otraPeriodicidad' || path === 'otroTexto' || path === 'nombreCorregido') {
   if (!s.motivoEditado) s.motivo = sugerencia();
   actualizarSugerencia();
   return;
@@ -921,7 +963,9 @@ function onChangeArchivo(ev) {
  s.archivoError = '';
  if (f && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) {
   s.archivo = null;
-  s.archivoError = 'Selecciona un archivo PDF del H107 firmado.';
+  s.archivoError = s.movement === 'cancelacion'
+   ? 'Selecciona el PDF de la carta de cancelación firmada.'
+   : 'Selecciona un archivo PDF del H107 firmado.';
  } else {
   s.archivo = f;
  }
@@ -964,6 +1008,7 @@ export function resetH107() {
  h107Epoch++;
  if (s.url) URL.revokeObjectURL(s.url);
  if (s.paymentUrl) URL.revokeObjectURL(s.paymentUrl);
+ if (s.cartaUrl) URL.revokeObjectURL(s.cartaUrl);
  s = nuevo();
  perfil = null;
  ultimoUsuario = null;

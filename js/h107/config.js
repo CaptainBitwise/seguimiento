@@ -89,12 +89,27 @@ export const OTRO_MOVIMIENTO_NOTA_ISE =
 
 export const PARENTESCO = ['Cónyuge', 'Hijo(a)', 'Padre', 'Madre', 'Hermano(a)', 'Otro'];
 
-// Carta de cancelación: valores iniciales del formulario. El lugar lo ajusta el
-// agente (ciudad de la coordinación) y el motivo se adapta a cada cliente; el
-// resto de la carta (póliza, nombre, fecha) sale de los datos del H107.
+// Carta de cancelación: el lugar lo ajusta el agente (ciudad de la
+// coordinación); el resto de la carta (póliza, nombre, fecha) sale de los datos
+// del H107. La carta sigue el formato del coordinador y no lleva la razón.
 export const CARTA_LUGAR_DEFECTO = 'Tuxtla Gutiérrez';
-export const CARTA_MOTIVO_DEFECTO =
- 'un ajuste en mi planeación financiera actual, por lo que no me es posible continuar con las aportaciones';
+
+// Lo que la carta pide y anexa, para explicarlo al agente antes de generarla.
+export const CARTA_RESUMEN =
+ 'La carta solicita la cancelación, manifiesta que el cliente NO AUTORIZA nuevos cargos o domiciliaciones y pide devolver los valores disponibles a la cuenta del cargo. Tu cliente la firma y anexa su identificación oficial vigente y su estado de cuenta.';
+
+// Razones frecuentes de cancelación. Solo redactan el motivo del H107 (tercera
+// persona); son razones del cliente, no requisitos de GNP.
+export const RAZONES_CANCELACION = [
+ {id: 'financiera', etiqueta: 'Ajuste financiero', h107: 'por ajuste en la planeación financiera del contratante'},
+ {id: 'otro_seguro', etiqueta: 'Ya tiene otro seguro', h107: 'porque el contratante ya cuenta con otro seguro de vida'},
+ {id: 'necesidades', etiqueta: 'Cambiaron sus necesidades', h107: 'por cambio en las necesidades de protección del contratante'},
+ {id: 'laboral', etiqueta: 'Situación laboral', h107: 'por cambio en la situación laboral del contratante'},
+ {id: 'otra', etiqueta: 'Otra o prefiere no decirla', h107: 'a petición del contratante'},
+];
+export const RAZON_CANCELACION_DEFECTO = 'financiera';
+export const razonCancelacion = id =>
+ RAZONES_CANCELACION.find(r => r.id === id) || RAZONES_CANCELACION.find(r => r.id === 'otra');
 
 export const MAX_BENEFICIARIOS = 3;
 
@@ -108,28 +123,79 @@ export const NOTA_BENEFICIARIOS =
 export const ADVERTENCIA_MENORES =
  'Advertencia: En caso que desee nombrar beneficiarios a menores de edad, no se debe señalar a un mayor de edad como representante de los menores para efecto de que, en su representación, cobre la indemnización. Lo anterior porque las legislaciones civiles previenen la forma en que debe designarse tutores, albaceas, representantes de herederos u otros cargos similares y no consideran al contrato de seguro como instrumento adecuado para tales designaciones. La designación que se hiciera de un mayor de edad como representante de menores beneficiarios, durante la minoría de edad de ellos, legalmente puede implicar que se nombra beneficiario al mayor de edad, quien en todo caso sólo tendrá una obligación moral, pues la designación que se hace de beneficiarios en un contrato de seguro le concede el derecho incondicionado de disponer de la Suma Asegurada.';
 
-export const MOTIVO_CORREGIR_NOMBRE =
- 'Solicito corregir el nombre del Asegurado conforme a la sección Corregir nombre del Asegurado del formato H107.';
+const limpio = v => String(v ?? '').trim().replace(/\s+/g, ' ');
+const conPunto = t => (!t || /[.!?:;]$/.test(t) ? t : `${t}.`);
 
-// Suggested "Motivo de la solicitud" per movement. `ctx.periodicidad` adapts the
-// payment-frequency pair; `ctx.otraPeriodicidad` completes the open option.
-export function motivoSugerido(id, ctx = {}) {
+/**
+ * Suggested "Motivo de la solicitud" texts, richest first. Page 4 only has two
+ * lines (~200 characters, and a payment-form note may be appended), so every
+ * movement offers a detailed version and shorter fallbacks; `motivoSugerido`
+ * picks the first one that fits. Texts state what the client requests and
+ * never promise a GNP outcome or invent a requirement.
+ * ctx: {periodicidad, otraPeriodicidad, beneficiarios, nombreCorregido,
+ *       otroTexto, otroTipo, razonCancelacion}
+ */
+export function opcionesMotivo(id, ctx = {}) {
  if (id === 'periodicidad') {
   const p = ctx.periodicidad || '';
-  if (p === 'Otra periodicidad') {
-   const detalle = (ctx.otraPeriodicidad || '').trim();
-   return detalle
-    ? `Solicito el cambio de forma de pago a la periodicidad ${detalle} para la póliza indicada.`
-    : 'Solicito el cambio de forma de pago a la periodicidad indicada para la póliza señalada.';
-  }
   const [de, a] = p.split(' a ');
-  if (de && a) return `Solicito el cambio de forma de pago de ${de.toLowerCase()} a ${a.toLowerCase()} para la póliza indicada.`;
-  return 'Solicito el cambio de forma de pago de la periodicidad indicada para la póliza señalada.';
+  const detalle = limpio(ctx.otraPeriodicidad);
+  const cambio = p === 'Otra periodicidad'
+   ? (detalle ? `a la periodicidad ${detalle}` : 'a la periodicidad indicada')
+   : de && a ? `de ${de.toLowerCase()} a ${a.toLowerCase()}` : 'a la periodicidad indicada';
+  return [
+   `Solicito cambiar la forma de pago de la póliza ${cambio}, conservando las coberturas y sumas aseguradas vigentes.`,
+   `Solicito cambiar la forma de pago de la póliza ${cambio}, sin modificar coberturas.`,
+   `Solicito cambiar la forma de pago ${cambio}.`,
+  ];
  }
- if (id === 'rehabilitar') return 'Solicito la rehabilitación de la póliza indicada, sujeto a revisión y autorización de GNP.';
- if (id === 'beneficiarios') return 'Solicito actualizar la designación de beneficiarios conforme al apartado correspondiente.';
- if (id === 'cancelacion') return 'Solicito la cancelación de la póliza indicada; se adjunta la carta firmada por el contratante.';
- return 'Solicito el siguiente movimiento conforme al apartado de Otros cambios del formato H107: ';
+ if (id === 'rehabilitar') {
+  return [
+   'Solicito la rehabilitación de la póliza para restablecer su vigencia con las mismas coberturas; cubriré las primas pendientes y los requisitos que GNP indique.',
+   'Solicito la rehabilitación de la póliza; cubriré las primas pendientes y los requisitos que GNP indique.',
+   'Solicito la rehabilitación de la póliza, sujeta a la revisión de GNP.',
+  ];
+ }
+ if (id === 'beneficiarios') {
+  const n = Number(ctx.beneficiarios) || 0;
+  const quienes = n > 1 ? `a las ${n} personas indicadas` : 'a la persona indicada';
+  return [
+   `Revoco la designación de beneficiarios anterior y designo ${quienes} en el apartado Cambio de Beneficiarios, con el 100% de la suma asegurada.`,
+   `Revoco la designación anterior y designo como beneficiarios ${quienes} en el apartado Cambio de Beneficiarios.`,
+   'Solicito actualizar los beneficiarios conforme al apartado Cambio de Beneficiarios.',
+  ];
+ }
+ if (id === 'cancelacion') {
+  const razon = razonCancelacion(ctx.razonCancelacion).h107;
+  // Mirrors the letter: no new charges, refund to the charged account, and its
+  // three attachments.
+  return [
+   `Solicito la cancelación de la póliza ${razon}, sin nuevos cargos, y la devolución de valores disponibles a la cuenta del cargo. Se adjunta carta firmada.`,
+   `Solicito la cancelación de la póliza ${razon}. Se adjunta carta firmada, identificación oficial y estado de cuenta.`,
+   `Solicito la cancelación de la póliza ${razon}. Se adjunta carta de cancelación firmada.`,
+   'Solicito la cancelación de la póliza. Se adjunta carta firmada, identificación oficial y estado de cuenta.',
+  ];
+ }
+ if (ctx.otroTipo === 'corregir_nombre') {
+  const nombre = limpio(ctx.nombreCorregido);
+  return [
+   ...(nombre ? [`Solicito corregir el nombre del Asegurado para que coincida con su identificación oficial; el nombre correcto es ${conPunto(nombre)}`] : []),
+   'Solicito corregir el nombre del Asegurado para que coincida con su identificación oficial, conforme a la sección Corregir nombre del Asegurado.',
+   'Solicito corregir el nombre del Asegurado conforme a su identificación oficial.',
+  ];
+ }
+ // Otro movimiento: the agent's own description is the motive. A short lead-in
+ // keeps almost the whole budget for it.
+ const detalle = limpio(ctx.otroTexto);
+ if (!detalle) return ['Solicito el siguiente movimiento en la póliza: '];
+ const frase = conPunto(detalle.charAt(0).toLowerCase() + detalle.slice(1));
+ return [`Solicito el siguiente movimiento en la póliza: ${frase}`, `Solicito: ${frase}`];
+}
+
+/** First suggestion that `cabe(text)` accepts; the shortest one otherwise. */
+export function motivoSugerido(id, ctx = {}, cabe = () => true) {
+ const opciones = opcionesMotivo(id, ctx);
+ return opciones.find(t => cabe(t)) || opciones.at(-1);
 }
 
 // Short motive label used by the WhatsApp message ("...seguimiento al movimiento de X").
@@ -149,7 +215,12 @@ export function motivoCorto(data) {
 }
 
 // Exact template required by the product. Only [POLIZA] and [MOTIVO] are replaced.
-export function mensajeWhatsApp({poliza, motivo}) {
+// A cancellation is not signed digitally: the client signs the letter, so the
+// message names both documents instead of a "signed H107".
+export function mensajeWhatsApp({poliza, motivo, cancelacion = false}) {
+ if (cancelacion) {
+  return `Hola, buen día. Te comparto el H107 y la carta de cancelación firmada por el contratante de la póliza ${poliza} para dar seguimiento a su cancelación. Quedo atento a cualquier observación. Muchas gracias.`;
+ }
  return `Hola, buen día. Te comparto el H107 firmado correspondiente a la póliza ${poliza} para dar seguimiento al movimiento de ${motivo}. Quedo atento a cualquier observación. Muchas gracias.`;
 }
 

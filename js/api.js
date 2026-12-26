@@ -1,4 +1,4 @@
-import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.106.1';
+import {createClient} from './vendor/supabase-js-2.106.1.js';
 import {config} from './config.js';
 // Normal signup/recovery use PKCE. Also accept Supabase-generated administrative
 // confirmation/recovery links, which can return an implicit session fragment.
