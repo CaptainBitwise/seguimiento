@@ -10,7 +10,7 @@ export const MAX_BYTES = 10 * 1024 * 1024;
 const EVENT = {solicitud_registrada: 'Solicitud registrada', agente_asignado: 'Agente asignado', agente_vinculado: 'Vinculada a tu cuenta',
   ot_incorporada: 'Número de OT asignado', ot_corregida: 'Número de OT corregido', estatus: 'Estatus actualizado', comentario: 'Comentario',
   documentacion_solicitada: 'Documentación solicitada', documentacion_recibida: 'Documentación recibida', documento_agregado: 'Documento agregado',
-  datos_actualizados: 'Datos actualizados', importada: 'Registrada desde el reporte de GNP', cotizada: 'GNP ya cotizó'};
+  datos_actualizados: 'Datos actualizados', importada: 'Registrada desde el reporte de GNP', cotizada: 'GNP ya cotizó', observacion_gnp: 'Observación de GNP'};
 const WHO = {coordinador: 'Coordinación', agente: 'Tú', sistema: 'Sistema'};
 
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
