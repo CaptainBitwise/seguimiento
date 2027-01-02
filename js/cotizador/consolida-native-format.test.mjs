@@ -65,13 +65,14 @@ test('Missing native tax/benefit content is omitted, not replaced with another p
   const doc=nativeDocument({sections:normalizeSections('con',
     Object.fromEntries([16,19,41,43,47,54,55,46,29].map(id=>[id,true])),'proyeccion')});
   const sections=buildFormatBlocks(doc);
-  for(const id of [54,55,46,29])assert.ok(!sections.some(s=>s.id===id),`section ${id}`);
+  for(const id of [54,55,29])assert.ok(!sections.some(s=>s.id===id),`section ${id}`);
   const text=JSON.stringify(sections);
   assert.match(text,/El 62% de los mexicanos no ahorra para su retiro/);
   assert.match(text,/AMAFORE/);
   assert.doesNotMatch(text,/INEGI|product[o]7|beneficioasegurado7|57%/);
   assert.deepEqual(CON_NATIVE_BLOCKS[54],[]);
-  assert.deepEqual(CON_NATIVE_BLOCKS[46],[]);
+  // 46 lleva el título; su arte es beneficioasegurado14.png, el de Consolida.
+  assert.deepEqual(sections.find(s=>s.id===46).blocks,[{kind:'title',text:'Beneficios de estar asegurado'}]);
 });
 
 test('Retirement distribution only renders complete, explicitly calculated amounts', () => {

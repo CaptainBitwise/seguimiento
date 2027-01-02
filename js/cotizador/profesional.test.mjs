@@ -146,12 +146,13 @@ const CASO_A = {product: 'pro', edad: 35, genero: 1, plan: 1, plazo: 13, sa: 100
 const CASO_D = {product: 'pab', edad: 52, genero: 2, plan: 4, plazo: 15, ahorro: 500000, sa: 500000, seleccion: [6, 2, 11, 16, 7, 4, 18]};
 const textos = doc => buildFormatBlocks(doc).flatMap(s => [s.name, ...s.blocks.map(b => b.kind === 'pair' ? `${b.label} ${b.value}` : b.text || '')]);
 
-test('formato: Profesional y Abuelos tienen secciones propias, sin Beneficios de estar asegurado', () => {
+test('formato: Profesional y Abuelos tienen las 14 secciones de Nautilus, con Beneficios opcional', () => {
   assert.equal(productName('pro'), 'Profesional');
   assert.equal(productName('pab'), 'Profesional Abuelos');
   for (const key of ['pro', 'pab']) {
     const ids = FORMAT_SECTIONS[key].map(s => s.id);
-    assert.deepEqual(ids, [4, 53, 16, 18, 41, 19, 20, 33, 44, 43, 47, 29, 7]);
+    assert.deepEqual(ids, [4, 53, 16, 18, 41, 19, 20, 33, 44, 43, 47, 46, 29, 7]);
+    assert.equal(FORMAT_SECTIONS[key].find(s => s.id === 46).selected, false);
   }
 });
 

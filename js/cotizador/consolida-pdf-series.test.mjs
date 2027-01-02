@@ -60,7 +60,7 @@ test('Zero-contribution native invariants hold for all seven reference scenarios
     const result = quote(input);
     assert.equal(result.ok,true,`${c.name}: ${JSON.stringify(result.errors)}`);
     const table = generateNative({input,result},3.5,aniosProyeccion('con',c.plan,c.age,22));
-    assert.equal(table.columns.length,12,c.name);
+    assert.equal(table.columns.length,13,c.name);
     assert.equal(table.rows.length,65-c.age,c.name);
     assert.deepEqual([...pendingConsolidaLabels(table)],[],c.name);
     const columns = Object.fromEntries(table.columns.map(column => [column.label,column.id]));

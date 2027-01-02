@@ -79,9 +79,9 @@ export async function buildProjectionPdf(document, library) {
   const {snapshot, client, profile, projection, layout} = document;
   const {input, result} = snapshot;
   const con = input.product === 'con';
-  const artId = {cap: 17, tra: 7, trm: 7, dot: 10, pro: 12, pab: 20}[input.product];
+  const artId = {con: 14, cap: 17, tra: 7, trm: 7, dot: 10, pro: 12, pab: 20}[input.product];
   const productArt = con ? 'consolida/producto14.png' : `producto${artId}.png`;
-  const benefitArt = con ? null : `beneficioasegurado${artId}.png`;
+  const benefitArt = `beneficioasegurado${artId}.png`;
   const {PDFDocument, StandardFonts, rgb, PDFOperator, PDFOperatorNames} = library || await import('../vendor/pdf-lib-1.17.1.esm.min.js');
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -123,7 +123,7 @@ export async function buildProjectionPdf(document, library) {
     return image;
   }
   const sharedArt = ['logoprincipal.png','viviresincreible.png','gnplogo.png','title-original.png'];
-  await Promise.all((con ? [...sharedArt,productArt,...Object.values(ICONS)] : [...sharedArt,
+  await Promise.all((con ? [...sharedArt,productArt,benefitArt,...Object.values(ICONS)] : [...sharedArt,
     'ticket-info-original.png','benefit-gradient-original.png','closeticket.png','bulletflecha.png','mesgratisFF.png','paloma.png',
     productArt,benefitArt,...Object.values(ICONS)]).map(asset));
   let page, y, floor=110;
@@ -245,7 +245,7 @@ export async function buildProjectionPdf(document, library) {
     const values = rows.map(row => [row.nombre, (con ? row.sinSa : amparadas.has(row.id)) ? 'Amparada' : row.sa != null ? formatMoney(row.sa) : '—',
       con && row.prima == null ? '—' : formatMoney(row.prima)]);
     // Profesional Abuelos no lleva Seguridad en Vida ni Últimos Gastos (Nautilus 3.1.11.14).
-    if (!optional && !con && input.product !== 'pab') {
+    if (!optional && input.product !== 'pab') {
       const cap = input.product === 'cap';
       for (const [days,label] of [[265,cap?'Anticipo por Enfermedad en Fase Terminal*':'Seguridad en Vida*'],[60,cap?'Anticipo Inmediato al Fallecimiento*':'Cláusula de Últimos Gastos*']])
         values.push([label,input.product==='dot'?'Amparada':formatMoney(Math.round(Math.min(.3*Number(input.sa),days*123.22*30))),'Sin Costo']);
@@ -385,12 +385,16 @@ export async function buildProjectionPdf(document, library) {
       continue;
     }
     if(section.id===19) y-=3; // Respiro entre el logotipo del producto y la explicación.
+    // Consolida fluye en varias hojas: la tabla de coberturas y el arte de beneficios no se
+    // separan de su título.
+    if(con&&section.id===33) ensure(95+(result.rows.length+2)*11.224286);
+    if(con&&section.id===46) {const art=images.get(benefitArt);if(art) ensure(30+WIDTH*art.height/art.width);}
     for (const block of section.blocks) {
       if(block.kind==='title') sectionHeader(block.text,section.id);
       else if(block.kind==='dynamic') {if(block.name==='coverages')coverageTable();else if(block.name==='optional')coverageTable(true);}
       else if(block.kind==='table') table(block.headers,block.rows.map(r=>r.cells));
       else if(block.kind==='pair') paragraph(`${block.label} ${block.value}`);
-       else if(!con&&section.id===33&&block.text?.startsWith('* ')) coverageFootnote=block.text;
+       else if(section.id===33&&block.text?.startsWith('* ')) coverageFootnote=block.text;
       else if(section.id===33&&block.kind==='note') paragraph(block.text,{size:T.title,font:italic,color:blue,align:'center',gap:10});
        else if(!con&&section.id===33&&block.text?.startsWith('Además, si realizas tu pago')) {
         paragraph(block.text,{x:LEFT+40,width:WIDTH-170,size:T.body,leading:10,gap:8});

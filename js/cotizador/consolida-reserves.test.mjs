@@ -33,7 +33,7 @@ test('monthly reserve badges clear only for complete, numeric columns', () => {
   assert.ok(pendingConsolidaLabels(partial).has('Protección Total Proyectada'));
   partial.rows[37][ptp] = 'NaN';
   assert.ok(pendingConsolidaLabels(partial).has('Protección Total Proyectada'));
-  assert.equal(pendingConsolidaLabels({...table,rows:[]}).size,12);
+  assert.equal(pendingConsolidaLabels({...table,rows:[]}).size,13);
 });
 
 test('monthly model supports catalog profiles beyond the PDF samples', () => {

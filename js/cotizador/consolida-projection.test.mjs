@@ -30,9 +30,9 @@ const snapshot = c => {
   return {input: {product: 'con', edad: 27, genero: 1, habito: 'no_fumador', plan: c.plan, plazo: 22, sa: c.sa, tc: c.tc, seleccion: result.rows.map(r => r.id), inflacion: 3.5}, result};
 };
 
-test('Consolida publica 12 columnas con sus grupos y glosario de Nautilus', () => {
+test('Consolida publica 13 columnas con sus grupos y glosario de Nautilus', () => {
   const cols = PROJECTION_COLUMNS.con;
-  assert.equal(cols.length, 12);
+  assert.equal(cols.length, 13);
   assert.deepEqual([...new Set(cols.map(c => c.group))].sort(), [...GRUPOS].sort());
   for (const col of cols) {
     assert.ok(col.label && col.id, JSON.stringify(col));
@@ -42,7 +42,7 @@ test('Consolida publica 12 columnas con sus grupos y glosario de Nautilus', () =
   const labels = cols.map(c => c.label);
   for (const requerida of ['Año', 'Edad', 'Prima Anual', 'Prima Total  Acumulada', 'Monto Deducible al Art. 185',
     'Protección Total Garantizada', 'Protección Total Proyectada', 'Recuperación Garantizada',
-    'Ahorro Adicional', 'Recuperación Proyectada', 'Ahorro Adicional Proyectado']) {
+    'Ahorro Adicional', 'Recuperación Proyectada', 'Ahorro Adicional Proyectado', 'Aportación Total Acumulada']) {
     assert.ok(labels.includes(requerida), `falta la columna ${requerida}`);
   }
   // La etiqueta literal de Nautilus trae doble espacio (IdColumna 43).

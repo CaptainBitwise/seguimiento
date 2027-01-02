@@ -69,6 +69,7 @@ export const CON_NATIVE_BLOCKS = {
     line('Con |PRODUCTO|, realizando una aportación de |PRIMA| |MONEDAPROTECCION| |PERIODICIDAD|, durante |PLAZO_REAL_SIN_PREFIJO| obtienes...'),
     head('Protección contratada'),{kind:'dynamic',name:'coverages'},
     {kind:'note',text:'|ACLARACIONESPROTECCIONCONTRATADA|'},
+    line('* La indemnización mostrada en el estudio para estas coberturas, considera para su cálculo el salario mínimo vigente en la Ciudad de México y/o un supuesto de tipo de cambio.'),
   ],
   41:[
     head('¡Te doy un dato!'),
@@ -119,9 +120,9 @@ export const CON_NATIVE_BLOCKS = {
       {cells:['Art 185 LISR','|DPP_ART185_PORCENTAJE|','|DPP_ART185_MONTO|']},
     ]},
   ],
-  // Native section 54 is empty; 46 requires missing beneficioasegurado14.png.
+  // Native section 54 is empty. 46 is its title plus beneficioasegurado14.png, drawn by the PDF.
   // Neither may borrow another product's content.
-  54:[],46:[],
+  54:[],46:[head('Beneficios de estar asegurado')],
 };
 
 // Optional, already-calculated native distribution; the renderer never computes

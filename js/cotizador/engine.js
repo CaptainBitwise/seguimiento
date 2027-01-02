@@ -6,6 +6,8 @@
 //
 //   prima plana              = redondeo_half_up(CuotaBase * SA / 1000)
 //   Fallecimiento (cob 5)    = redondeo_half_up(CuotaBase * SA / 1000 + RecargoFijo)
+//                              Con suma asegurada alta, Capitaliza y Trasciende restan antes a la cuota
+//                              el DescuentoPorVolumen de Nautilus (sólo en esta cobertura).
 //   Exención Capitaliza      = redondeo_half_up( CuotaBase(20) *
 //                               (AportaciónAnual + CuotaBase(19) * SA / 1000
 //                                + Σ CuotaBase(c) * SA(c) / 1000) / 100 )
@@ -28,6 +30,7 @@
 import {SCOPE, CUOTA_SCALE, PRODUCTS, CUOTAS} from './data.js';
 import {SCOPE_FUMADOR, CUOTAS_FUMADOR} from './data-fumador.js';
 import {PRODUCT_DOT, CUOTAS_DOT, CUOTAS_DOT_FUMADOR, CUOTAS_GENERICAS_DOT} from './data-dotal.js';
+import {DESCUENTOS} from './data-descuentos.js';
 import {SCOPE_CON, PRODUCTS_CON, CUOTAS_CON, CUOTAS_CON_FUMADOR, CUOTAS_GENERICAS_CON} from './data-consolida.js';
 
 // IdHabito verificado en Nautilus_CPL.mdb: 1 = "Fumador   ", 2 = "No Fumador"
@@ -145,6 +148,18 @@ export function recargoFijo(pkey, plan, plazo) {
   if (exact.has(`${plan}:${plazo}`)) return exact.get(`${plan}:${plazo}`);
   if (flexible.has(plan)) return flexible.get(plan);
   return wildcard === null ? null : wildcard;
+}
+
+/**
+ * DescuentoPorVolumen (por millar, escalado como la cuota) que Nautilus resta a la cuota de
+ * Fallecimiento según la suma asegurada; 0 si el producto, el plan o la suma no lo tienen.
+ */
+export function descuentoVolumen(pkey, plan, plazo, edad, genero, habitoId, sa) {
+  const tabla = DESCUENTOS[pkey];
+  const tramos = tabla?.[`${plan}|${plazo}|${edad}|${genero}|${habitoId}`] ?? tabla?.[`${plan}|${plazo}|-1|-1|-1`];
+  let descuento = 0;
+  for (let i = 0; i < (tramos?.length ?? 0) && sa >= tramos[i]; i += 2) descuento = tramos[i + 1];
+  return descuento;
 }
 
 export function rangoEdad(pkey, cob, plan, plazo) {
@@ -382,7 +397,7 @@ function priceCoverage(pkey, cob, dims) {
   if (cob === COB_BASICA[pkey]) {
     const recargo = recargoFijo(pkey, plan, plazo);
     if (recargo === null) return null;
-    return primaFallecimiento(c, sa, recargo);
+    return primaFallecimiento(c - descuentoVolumen(pkey, plan, plazo, edad, genero, habitoId, sa), sa, recargo);
   }
   return primaPlana(c, sa);
 }

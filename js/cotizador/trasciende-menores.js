@@ -4,11 +4,11 @@
 //   · El solicitante es el menor: 0 a 17 años (RestriccionEdad de Fallecimiento).
 //   · Contratante obligatorio salvo con pago único (isRequiredContratante en la captura):
 //     su edad activa la Muerte Accidental del Contratante (18), aceptada de 18 a 90 años.
-//   · Fallecimiento (5)  = redondeo_half_up(CuotaBase(menor) × SA / 1000 + RecargoFijo del plan)
+//   · Fallecimiento (5)  = redondeo_half_up((CuotaBase(menor) − DescuentoPorVolumen) × SA / 1000 + RecargoFijo del plan)
 //                          con las cuotas de Trasciende (KTPT3BT, producto 7).
 //   · MAC (18)           = redondeo_half_up(CuotaBase(plan, edad del contratante) × 100,000 / 1000).
 //   · Protección de $400,000 a $10,000,000 (RestriccionSA).
-import {cuota, habitIdOf, formatMoney} from './engine.js';
+import {descuentoVolumen, cuota, habitIdOf, formatMoney} from './engine.js';
 import {SCOPE} from './data.js';
 import {SCOPE_FUMADOR} from './data-fumador.js';
 import {PRODUCT_TRM, CUOTAS_MAC_TRM} from './data-trasciende-menores.js';
@@ -107,7 +107,7 @@ export function quoteTrasciendeMenores(input) {
       const c = cuota('tra', FALLECIMIENTO, edad, plan, genero, PLAZO, habitoId);
       const r = recargo(plan);
       if (c === null || r === null) { row.disponible = false; row.motivo = 'Sin cuota para estos datos.'; }
-      else if (saOk) { row.sa = sa; row.prima = round(BigInt(c) * BigInt(sa) + BigInt(r) * MILL, MILL); }
+      else if (saOk) { row.sa = sa; row.prima = round(BigInt(c - descuentoVolumen('tra', plan, PLAZO, edad, genero, habitoId, sa)) * BigInt(sa) + BigInt(r) * MILL, MILL); }
     }
     coverages.push(row);
   }

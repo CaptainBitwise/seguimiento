@@ -47,10 +47,10 @@ test('Consolida PDF renders 12 calculated columns through an 8-column layout wit
   await withAssets(async requested=>{
     await buildProjectionPdf(doc,spy.library);
     assert.ok(requested.includes('assets/nautilus/consolida/producto14.png'));
-    assert.ok(!requested.some(s=>/producto(?:1|7|13|17)\.png|beneficioasegurado|mesgratis/.test(s)));
+    assert.ok(!requested.some(s=>/producto(?:1|7|13|17)\.png|beneficioasegurado(?!14\.)|mesgratis/.test(s)));
   });
   assert.equal(spy.pages.length,3);
-  assert.equal(doc.projection.columns.length,12);
+  assert.equal(doc.projection.columns.length,13);
   assert.deepEqual(doc.projection,before);
   for(const [index,row] of doc.projection.rows.entries()){
     const at=1+Math.floor(index/26), y=614.648572-(index%26)*11.224285714;
@@ -59,7 +59,9 @@ test('Consolida PDF renders 12 calculated columns through an 8-column layout wit
   }
   const text=spy.drawn.map(x=>x.text).join(' ');
   assert.match(text,/Consolida/);
-  assert.doesNotMatch(text,/Seguridad en Vida|Últimos Gastos|Sin Costo|Trasciende|Capitaliza|Nautilus vr|aprobada por GNP/);
+  // Nautilus las imprime sin costo en Consolida (cotización real del 30/12/2026, liberación 175).
+  assert.match(text,/Seguridad en Vida\*/);assert.match(text,/Cláusula de Últimos Gastos\*/);assert.match(text,/La indemnización mostrada/);
+  assert.doesNotMatch(text,/Trasciende|Capitaliza|Nautilus vr|aprobada por GNP/);
   assert.match(text,/Tasa de Interés\* 6.60% \/ Tasa de Inflación 3.50%/);
   assert.equal(spy.drawn.filter(x=>x.text==='TEST ADVISOR').length,3);
 });
@@ -79,7 +81,7 @@ test('All available Consolida sections flow without blank pages or footer collis
     'body must not enter the footer margin');
   const text=spy.drawn.map(x=>x.text).join(' ');
   assert.match(text,/AMAFORE/);
-  assert.doesNotMatch(text,/INEGI|57%|Beneficios fiscales|BENEFICIOS DE ESTAR ASEGURADO/);
+  assert.doesNotMatch(text,/INEGI|57%|Beneficios fiscales/);
 });
 
 test('Consolida ficha without projection is valid and does not invent a projection',async()=>{
@@ -178,7 +180,7 @@ test('Real PDF serializes every available native section with original assets',
     const text=pages.flat().join(' ');
     assert.match(text,/AMAFORE/);
     assert.match(text,/GNP requerirá al solicitante/);
-    assert.doesNotMatch(text,/INEGI|Seguridad en Vida|Últimos Gastos|Nautilus vr/);
+    assert.doesNotMatch(text,/INEGI|Nautilus vr/);
   });
 
 test('Real PDF preserves computed nonzero savings and recovery for Regular 4 and VPL 2',

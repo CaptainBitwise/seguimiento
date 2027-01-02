@@ -187,7 +187,8 @@ export function buildPlaceholders(document) {
     '|EXTRA_PERSONAS|': 'none',
     '|MUESTRACOBERTURA|': 'none',
     '|MuestraTasaInteres|': isCap ? 'none' : 'inline-block',
-    '|MENSAJEMENSUAL|': !isCap && payment?.id===4 ? 'inline' : 'none',
+    // Nautilus sólo lo muestra en el producto Trasciende (también en Menores) con pago mensual.
+    '|MENSAJEMENSUAL|': ['tra','trm'].includes(input.product) && payment?.id===4 ? 'inline' : 'none',
     '|FOOTERTAG|': 'none',
     '|LEYENDAMENORES|': 'none',
     '|LEYENDADOLARES|': 'none',

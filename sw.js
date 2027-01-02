@@ -1,5 +1,5 @@
 // Solo archivos públicos enumerados. Subir sw.js al final de cada versión.
-const CACHE = 'seguimiento-shell-v20270102-formularios';
+const CACHE = 'seguimiento-shell-v20270102-nautilus175';
 const SHELL = [
   './index.html', './offline.html', './cotizador-offline.html', './styles.css', './design-system.css', './manifest.webmanifest',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png',
@@ -15,7 +15,7 @@ const SHELL = [
   './js/h107/carta-cancelacion.js',
   './js/cotizador/offline-access.js', './js/cotizador/offline-entry.js',
   './js/cotizador/view.js', './js/cotizador/consolida-ui.js', './js/cotizador/quote-ui.js', './js/cotizador/capitaliza-ahorro.js',
-  './js/cotizador/products.js', './js/cotizador/coverage-rules.js', './js/cotizador/data-dotal.js',
+  './js/cotizador/products.js', './js/cotizador/coverage-rules.js', './js/cotizador/data-dotal.js', './js/cotizador/data-descuentos.js',
   './js/cotizador/profesional.js', './js/cotizador/profesional-columnas.js', './js/cotizador/trasciende-menores.js', './js/cotizador/trasciende-menores-ui.js', './js/cotizador/data-trasciende-menores.js', './js/cotizador/profesional-ui.js', './js/cotizador/data-profesional.js', './js/cotizador/profesional-format.js',
   './js/cotizador/dotal-vg-factors.js', './js/cotizador/dotal-format.js', './js/cotizador/engine.js', './js/cotizador/data.js',
   './js/cotizador/data-fumador.js', './js/cotizador/data-consolida.js', './js/cotizador/payment-forms.js',
