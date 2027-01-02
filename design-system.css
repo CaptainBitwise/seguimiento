@@ -323,3 +323,45 @@ label.cz-check{display:flex;align-items:center;gap:var(--space-sm);width:auto;te
   .quote-band{padding:20px}
   .quote-band .button{width:100%}
 }
+
+/* --------------------------------------------------------------------------
+   Distribución de formularios y botones (enero 2027)
+   -------------------------------------------------------------------------- */
+/* Una etiqueta larga no debe ensanchar la tarjeta en celular. */
+.stack{grid-template-columns:minmax(0,1fr)}
+.card .section-head{flex-wrap:wrap}
+.form-step{display:flex;align-items:center;gap:10px;margin:var(--space-sm) 0 0;font-size:var(--text-lg)}
+.caja-known{padding:var(--space-sm) var(--space-md);background:var(--color-surface-muted);border-radius:var(--radius-md)}
+.caja-known dd{overflow-wrap:anywhere}
+.check input{width:24px;height:24px}
+/* Cada cifra del resumen abre la lista ya filtrada. */
+button.metric{display:block;width:100%;font:inherit;color:inherit;text-align:left;transition:border-color var(--motion-fast) var(--ease-out),background-color var(--motion-fast) var(--ease-out)}
+button.metric:hover{border-color:#9fb1c9;background:var(--color-primary-soft)}
+button.metric .metric-dot{background:#9db0ce}
+button.metric--EN_PROCESO .metric-dot{background:#9db0ce}
+button.metric--ACTIVADA .metric-dot{background:#ee9b45}
+button.metric--SIN_OT .metric-dot{background:#7187c8}
+button.metric--TERMINADA .metric-dot{background:#66a489}
+button.metric--CANCELADA .metric-dot{background:#c98383}
+/* El espacio entre bloques lo da el gap del .stack, no los márgenes del navegador. */
+.stack>:is(p,h2,h3,dl,ul){margin-block:0}
+@media(min-width:761px){
+  .sidebar-support-tel{display:inline-flex;align-items:center;justify-content:center;min-height:32px}
+}
+@media(min-width:1201px){.metrics:has(button.metric){grid-template-columns:repeat(5,minmax(0,1fr))}}
+.field-error{color:var(--color-danger);font-size:var(--text-sm);font-weight:600;line-height:1.4}
+#content>.card+.card{margin-top:20px}
+.signature-fold{border:1px solid var(--color-border);border-radius:var(--radius-md);padding:0 var(--space-md)}
+.signature-fold>summary{display:flex;align-items:center;gap:8px;min-height:var(--control-height);cursor:pointer;font-weight:700}
+.signature-fold>summary::before{content:'+';width:1ch;font-size:20px;color:var(--color-primary)}
+.signature-fold[open]>summary::before{content:'−'}
+@media(min-width:761px){.card form.stack>.button[type=submit]{justify-self:start}}
+.auth-form .show-password{justify-self:start;padding-inline:0;margin-top:-8px}
+@media(max-width:760px){
+  /* En celular lo primero es entrar: la marca se reduce a una franja. */
+  .auth{align-content:start}
+  .auth-story{min-height:0;padding:16px 20px}
+  .auth-story>div:not(.brand){display:none}
+  .auth-main{padding-top:24px;align-items:start}
+  .ot-list-side{justify-items:start;margin-left:0}
+}

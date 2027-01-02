@@ -26,11 +26,13 @@ export function otPlate(ot) {
   return `<span class="ot-code" aria-label="OT ${esc(p.code)}"><b>${p.code.slice(0, 2)}</b><b>${p.monthCode}</b>${p.day ? `<b>${p.code.slice(2 + p.monthCode.length, 4 + p.monthCode.length)}</b>` : ''}<b>${p.branch}</b><b>${p.seq}</b></span>`;
 }
 
+const OPEN = ['EN_PROCESO', 'ACTIVADA'];
 const fold = v => String(v ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export function filterOrders(orders, {status = '', search = ''} = {}) {
   const term = fold(search).replace(/\s+/g, '');
-  return orders.filter(o => (!status || o.status === status) &&
+  const matches = o => !status || (status === 'SIN_OT' ? OPEN.includes(o.status) && !o.ot : o.status === status);
+  return orders.filter(o => matches(o) &&
     (!term || [o.ot, o.folio, o.customer_name, o.policy].some(v => fold(v).replace(/\s+/g, '').includes(term))));
 }
 
@@ -45,14 +47,12 @@ const itemList = (orders, types) => `<ul class="ot-list">${orders.map(o => {
 const NEW_BUTTON = '<button type="button" class="button" data-route="orden-new">＋ Nueva orden</button>';
 
 export function homeHtml(orders, types, firstName, heading, {canQuote, guide}) {
-  const count = status => orders.filter(o => o.status === status).length;
-  const metrics = [['En proceso', count('EN_PROCESO'), 'Tu equipo está trabajando'], ['Activadas', count('ACTIVADA'), 'Falta documentación'],
-    ['Sin número de OT', orders.filter(o => ['EN_PROCESO', 'ACTIVADA'].includes(o.status) && !o.ot).length, 'GNP aún no la asigna'],
-    ['Terminadas', count('TERMINADA'), 'Trámites concluidos'], ['Canceladas', count('CANCELADA'), 'Consulta el motivo']];
+  const metrics = [['ACTIVADA', 'Activadas', 'Falta documentación'], ['EN_PROCESO', 'En proceso', 'Tu equipo está trabajando'],
+    ['SIN_OT', 'Sin número de OT', 'GNP aún no la asigna'], ['TERMINADA', 'Terminadas', 'Trámites concluidos'], ['CANCELADA', 'Canceladas', 'Consulta el motivo']];
   return heading(`Hola, ${firstName}`, 'Aquí tienes el panorama de tus órdenes de trabajo.', NEW_BUTTON) +
     (canQuote ? '<section class="quote-band"><div><h2>Cotiza un seguro de Vida</h2><p>Arma la propuesta de tu cliente y consulta tus cotizaciones guardadas.</p></div>' +
       '<button type="button" class="button orange" data-route="cotizador">Abrir cotizador</button></section>' : '') +
-    `<div class="metrics">${metrics.map(([title, n, sub]) => `<article class="metric"><div class="metric-top"><span>${title}</span><span class="metric-dot"></span></div><strong>${n}</strong><small>${sub}</small></article>`).join('')}</div>` +
+    `<div class="metrics">${metrics.map(([status, title, sub]) => `<button type="button" class="metric metric--${status}" data-ot-status-filter="${status}"><span class="metric-top"><span>${title}</span><span class="metric-dot"></span></span><strong>${filterOrders(orders, {status}).length}</strong><small>${sub}</small></button>`).join('')}</div>` +
     `<div class="grid-content"><section class="card"><div class="section-head"><h2>Actividad reciente</h2><button class="button subtle small" data-route="ordenes">Ver todas →</button></div>${orders.length
       ? itemList(orders.slice(0, 5), types)
       : '<div class="empty"><h3>Aún no tienes órdenes de trabajo</h3><p>Registra la primera y aquí verás su avance.</p></div>'}</section>${guide}</div>`;
@@ -60,8 +60,8 @@ export function homeHtml(orders, types, firstName, heading, {canQuote, guide}) {
 
 export function listHtml(orders, filters, types, heading, older = 0) {
   const shown = filterOrders(orders, filters);
-  const count = status => orders.filter(o => !status || o.status === status).length;
-  const tabs = [['', 'Todas'], ['EN_PROCESO', 'En proceso'], ['ACTIVADA', 'Activadas'], ['TERMINADA', 'Terminadas'], ['CANCELADA', 'Canceladas']];
+  const count = status => filterOrders(orders, {status}).length;
+  const tabs = [['', 'Todas'], ['EN_PROCESO', 'En proceso'], ['ACTIVADA', 'Activadas'], ['SIN_OT', 'Sin OT'], ['TERMINADA', 'Terminadas'], ['CANCELADA', 'Canceladas']];
   return heading('Órdenes de trabajo', 'El avance de tus trámites ante GNP, con las observaciones de tu coordinador.', NEW_BUTTON) +
     `<section class="card stack">
       <div class="ot-tabs" role="group" aria-label="Filtrar por estatus">${tabs.map(([k, l]) =>
@@ -80,7 +80,7 @@ export function newHtml(types, key, heading) {
         <label class="field">Tipo de solicitud<select name="type_code" required>${types.filter(t => t.active).map(t => `<option value="${esc(t.code)}">${esc(t.label)}</option>`).join('')}</select></label>
         <label class="field">Ramo<select name="branch"><option value="">No estoy seguro</option>${Object.entries(BRANCHES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
         <label class="field">Cliente o contratante<input name="customer_name" maxlength="160" required></label>
-        <label class="field">Póliza (si aplica)<input name="policy" maxlength="40"></label>
+        <label class="field">Póliza (opcional)<input name="policy" maxlength="40"></label>
       </div>
       <label class="field">¿Qué necesitas?<textarea name="description" rows="5" required minlength="5" maxlength="4000" placeholder="Describe el trámite. Si tienes una referencia CIGNNE o SV0, inclúyela."></textarea></label>
       <p class="muted">Podrás adjuntar documentos en cuanto la registres.</p>
@@ -120,7 +120,7 @@ export function detailHtml({order: o, events, files}, types, keys, heading) {
     `<div class="detail-grid"><div class="stack">
       <section class="card stack">
         <div class="section-head">${otPlate(o.ot)}${statusBadge(o.status)}</div>
-        ${asked ? `<p class="ot-asked" role="note"><strong>Te piden documentación:</strong> ${esc(asked.body || 'adjunta lo pendiente o escribe a tu coordinador para confirmar qué falta.')}</p>` : ''}
+        ${asked ? `<p class="ot-asked" role="note"><strong>Te piden documentación:</strong> ${esc(asked.body || 'adjunta lo pendiente o escribe a tu coordinador para confirmar qué falta.')}</p><div class="actions"><button type="button" class="button small" data-action="goto-files">Adjuntar documentación</button></div>` : ''}
         <dl class="facts">${facts.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
         ${o.description ? `<p class="description">${esc(o.description)}</p>` : ''}
       </section>
