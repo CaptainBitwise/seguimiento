@@ -141,3 +141,23 @@ test('Regular JSON09 distinguishes predefined catalog nominal from the personali
   assert.ok(b[39].projectedSaving>a[39].projectedSaving);
   assert.equal(a[39].projectedRecovery,b[39].projectedRecovery,'The separate fund uses real plus inflation in both modes');
 });
+
+test('cotejo en vivo con Nautilus 3.1.11.14 (2027-01-02): ahorro adicional en los años 1 y 3', () => {
+  const input = {product: 'con', edad: 35, genero: 1, habito: 'no_fumador', plan: 1, plazo: 22, tc: 1, sa: 400000,
+    art93: 100, art151: 0, art185: 0, esquemaPago: 4, tasaReal: 1, ahorrosAdicionales: {1: 10000, 3: 5000}, seleccion: [1, 8, 2]};
+  const result = quote(input);
+  assert.deepEqual([...result.rows.map(r => r.prima), result.totalAnual], [11580, 148, 880, 12608]);
+  const {columns, rows} = generateNative({input, result}, 0, 30, 1);
+  const col = label => { const c = columns.find(x => x.label === label); assert.ok(c, label); return rows.map(r => Number(r[c.id])); };
+  // Leído de la pantalla de Proyección, escenario Bajo (1.0 %), esquema Regular.
+  assert.deepEqual(col('Aportación Total Acumulada'), [22608, 35216, 52824, 65432, 78040, 90648, 103256, 115864, 128472, 141080, 153688, 166296, 178904, 191512, 204120,
+    216728, 229336, 241944, 254552, 267160, 279768, 292376, 304984, 317592, 330200, 342808, 355416, 368024, 380632, 393240]);
+  assert.deepEqual(col('Ahorro Adicional Proyectado'), [10100, 10201, 15353, 15507, 15662, 15818, 15976, 16136, 16298, 16461, 16625, 16791, 16959, 17129, 17300,
+    17473, 17648, 17824, 18003, 18183, 18364, 18548, 18734, 18921, 19110, 19301, 19494, 19689, 19886, 20085]);
+  assert.deepEqual(col('Recuperación Proyectada'), [0, 12333, 24341, 30568, 38866, 46887, 54656, 63171, 72469, 82583, 93553, 105411, 117555, 130546, 144412,
+    159198, 174943, 192677, 211605, 237459, 253262, 269631, 286593, 304181, 322428, 341371, 361053, 381518, 402700, 424600]);
+  assert.deepEqual(col('Recuperación Garantizada'), [0, 2114, 8956, 15014, 23140, 30985, 38574, 46905, 56016, 65938, 76711, 88366, 100303, 113079, 126725,
+    141283, 156793, 174284, 192959, 218552, 234083, 250168, 266834, 284112, 302034, 320638, 339961, 360048, 380949, 402592]);
+  assert.deepEqual(col('Protección Total Proyectada'), [...Array(27).fill(400000), 400518, 422753, 445742]);
+  assert.deepEqual(col('Protección Total Garantizada'), Array(30).fill(400000));
+});

@@ -435,8 +435,8 @@ export function generateNative(snapshot, inflation, years, rate10, extras = {}) 
         'Ahorro Adicional': contribuciones?.[i] ?? SIN_CIFRA,
         'Recuperación Proyectada': reservas?.[i].projectedRecovery ?? SIN_CIFRA,
         'Ahorro Adicional Proyectado': reservas?.[i].projectedSaving ?? SIN_CIFRA,
-        // Glosario de Nautilus: lo pagado cada año «incluyendo el ahorro adicional». Sin ahorro está
-        // cotejada celda por celda con una cotización real (liberación 175); con ahorro sigue esa definición.
+        // Glosario de Nautilus: lo pagado cada año «incluyendo el ahorro adicional». Cotejada celda por
+        // celda con la liberación 175, con y sin ahorro adicional (ver consolida-savings.test.mjs).
         'Aportación Total Acumulada': contribuciones
           ? rhu(geom(aport, 1 + infl, Math.min(anio, pago))) + contribuciones.slice(0, anio).reduce((t, x) => t + x, 0) : SIN_CIFRA,
       }));
